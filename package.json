@@ -1,0 +1,40 @@
+{
+  "name": "marketbridge",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "libs": "pnpm -r --filter \"./packages/*\" build",
+    "dev": "pnpm libs && pnpm -r --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm libs && pnpm -r typecheck && tsc --noEmit",
+    "test": "pnpm libs && vitest run tests/unit",
+    "test:integration": "pnpm libs && vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "seed": "pnpm libs && tsx scripts/seed.ts",
+    "secrets": "node scripts/secrets.mjs"
+  },
+  "devDependencies": {
+    "@mb/config": "workspace:*",
+    "@mb/database": "workspace:*",
+    "@mb/shared": "workspace:*",
+    "typescript": "^5.9.3",
+    "@types/node": "^22.18.0",
+    "tsx": "^4.20.0",
+    "eslint": "^9.39.0",
+    "@eslint/js": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "prettier": "^3.7.0",
+    "vitest": "^4.0.0",
+    "supertest": "^7.1.4",
+    "@types/supertest": "^6.0.3",
+    "@playwright/test": "^1.56.0",
+    "bullmq": "^5.65.0"
+  }
+}
+

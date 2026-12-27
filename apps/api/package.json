@@ -1,0 +1,24 @@
+{
+  "name": "@mb/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@mb/config": "workspace:*",
+    "@mb/shared": "workspace:*",
+    "@mb/database": "workspace:*",
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^8.2.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.5",
+    "@types/cors": "^2.8.19"
+  }
+}

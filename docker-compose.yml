@@ -1,0 +1,73 @@
+x-runtime: &runtime
+  build:
+    context: .
+    dockerfile: infrastructure/docker/server.Dockerfile
+  environment:
+    NODE_ENV: development
+    MONGODB_URI: mongodb://mongo:27017/marketbridge?replicaSet=rs0&directConnection=true
+    REDIS_URL: redis://redis:6379
+    CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch(e) { if(e.code !== 94) throw e; rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}) }; quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 5s
+      timeout: 10s
+      retries: 24
+  redis:
+    image: redis:7-alpine
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 15
+  api:
+    <<: *runtime
+    command: ["node", "apps/api/dist/server.js"]
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 5s
+      retries: 15
+  worker:
+    <<: *runtime
+    command: ["node", "apps/worker/dist/index.js"]
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    ports: ["127.0.0.1:5173:80"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  redis-data:

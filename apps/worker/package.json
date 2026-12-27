@@ -1,0 +1,17 @@
+{
+  "name": "@mb/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@mb/config": "workspace:*",
+    "@mb/database": "workspace:*",
+    "bullmq": "^5.65.0"
+  },
+  "devDependencies": {}
+}

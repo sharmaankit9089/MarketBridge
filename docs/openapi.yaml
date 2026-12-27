@@ -1,0 +1,55 @@
+openapi: 3.1.0
+info:
+  title: MarketBridge
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /health/live:
+    get:
+      summary: Check HTTP liveness
+      responses:
+        "200":
+          $ref: "#/components/responses/Health"
+  /health/ready:
+    get:
+      summary: Check MongoDB primary and Redis
+      responses:
+        "200":
+          $ref: "#/components/responses/Health"
+        "503":
+          description: Dependencies unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, error]
+                properties:
+                  success: { const: false }
+                  error:
+                    type: object
+                    required: [code, message, requestId]
+                    properties:
+                      code: { const: NOT_READY }
+                      message: { type: string }
+                      requestId: { type: string, format: uuid }
+components:
+  responses:
+    Health:
+      description: Healthy
+      headers:
+        X-Request-Id:
+          schema: { type: string, format: uuid }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, data]
+            properties:
+              success: { const: true }
+              message: { type: string }
+              data:
+                type: object
+                required: [status]
+                properties:
+                  status: { enum: [live, ready] }

@@ -1,0 +1,17 @@
+{
+  "name": "@mb/database",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mb/config": "workspace:*",
+    "mongoose": "^9.0.0",
+    "ioredis": "^5.8.0",
+    "bullmq": "^5.65.0"
+  },
+  "devDependencies": {}
+}

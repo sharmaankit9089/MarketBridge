@@ -1,0 +1,27 @@
+import { Worker } from "bullmq";
+import { loadEnv, logger, onShutdown } from "@mb/config";
+import { connect, diagnosticQueue } from "@mb/database";
+const env = loadEnv();
+const log = logger(env, "worker");
+const db = await connect(env, true);
+const worker = new Worker(
+  diagnosticQueue,
+  async (job) => {
+    if (job.name !== "probe") throw new Error("Unsupported diagnostic job");
+    if (!(await db.ready())) throw new Error("Dependencies unavailable");
+    return "ready";
+  },
+  { connection: db.redis, concurrency: env.WORKER_CONCURRENCY },
+);
+worker.on("error", () => log.error("Queue connection error"));
+worker.on("failed", () => log.warn("Diagnostic failed"));
+worker.on("completed", () => log.info("Diagnostic completed"));
+await worker.waitUntilReady();
+log.info("Worker ready");
+onShutdown(async () => {
+  try {
+    await worker.close();
+  } finally {
+    await db.close();
+  }
+});
