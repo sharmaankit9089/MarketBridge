@@ -5,6 +5,187 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /shops/{id}/whatsapp:
+    get:
+      summary: Read connection health and public signup parameters
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope with request ID }
+  /shops/{id}/whatsapp/start:
+    post:
+      summary: Issue owner and session bound state
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope with request ID }
+  /shops/{id}/whatsapp/complete:
+    post:
+      summary: Validate grant and connect account
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state, code, wabaId, coexistence]
+              properties:
+                state: { type: string, writeOnly: true }
+                code: { type: string, writeOnly: true }
+                wabaId: { type: string }
+                phoneNumberId: { type: string }
+                coexistence: { type: boolean }
+                pin: { type: string, writeOnly: true, pattern: "^[0-9]{6}$" }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope with request ID }
+  /shops/{id}/whatsapp/health:
+    post:
+      summary: Refresh provider health and limits
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope with request ID }
+  /shops/{id}/whatsapp/disconnect:
+    post:
+      summary: Unsubscribe and delete local credentials
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { localOnly: { type: boolean, default: false } }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope with request ID }
+  /webhooks/whatsapp:
+    get:
+      summary: Verify Meta subscription
+      parameters:
+        - {
+            in: query,
+            name: hub.mode,
+            required: true,
+            schema: { type: string, const: subscribe },
+          }
+        - {
+            in: query,
+            name: hub.verify_token,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            in: query,
+            name: hub.challenge,
+            required: true,
+            schema: { type: string },
+          }
+      responses:
+        "200": { description: Plain text challenge }
+        "403": { description: Invalid subscription }
+    post:
+      summary: Accept signed raw WhatsApp payload
+      parameters:
+        - {
+            in: header,
+            name: X-Hub-Signature-256,
+            required: true,
+            schema: { type: string },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object, entry]
+              properties:
+                object: { const: whatsapp_business_account }
+                entry:
+                  {
+                    type: array,
+                    minItems: 1,
+                    items: { type: object, required: [id, changes] },
+                  }
+      responses:
+        "200": { description: Durably received or duplicate }
+        "400": { description: Invalid event }
+        "401": { description: Invalid signature }
+        "503": { description: Retry later }
   /shops:
     get:
       summary: List accessible shops and email-bound invitations

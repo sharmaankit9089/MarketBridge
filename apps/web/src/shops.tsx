@@ -11,6 +11,7 @@ import {
   type Workspace,
 } from "@mb/shared";
 import { currentUser, shopRequest } from "./auth.js";
+import { WhatsApp } from "./whatsapp.js";
 import "./shops.css";
 
 type Action = (path: string, body: object, method?: string) => Promise<void>;
@@ -163,6 +164,12 @@ function Team({ data, act }: { data: Workspace; act: Action }) {
 }
 function Details({ data, act }: { data: Workspace; act: Action }) {
   const { shop, role } = data;
+  const [connected, setConnected] = useState(
+    shop.integrationStatus === "connected",
+  );
+  const steps = data.steps.map((step) =>
+    step.name === "WhatsApp connection" ? { ...step, done: connected } : step,
+  );
   const path = "/" + shop._id,
     admin = role === "SUPER_ADMIN",
     owner = role === "SHOP_OWNER";
@@ -197,11 +204,10 @@ function Details({ data, act }: { data: Workspace; act: Action }) {
           </button>
         )}
         <h3 className="mt-6 font-semibold">
-          Onboarding · {data.steps.filter((s) => s.done).length} of{" "}
-          {data.steps.length}
+          Onboarding · {steps.filter((s) => s.done).length} of {steps.length}
         </h3>
         <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-          {data.steps.map((step) => (
+          {steps.map((step) => (
             <p key={step.name} className="flex items-center gap-2">
               {step.done ? (
                 <CheckCircle2 size={17} className="text-teal-700" />
@@ -229,6 +235,9 @@ function Details({ data, act }: { data: Workspace; act: Action }) {
         </section>
       )}
       <Profile data={data} act={act} />
+      {owner && shop.status === "active" && (
+        <WhatsApp key={shop._id} shopId={shop._id} onStatus={setConnected} />
+      )}
       {owner && shop.status === "active" && <Team data={data} act={act} />}
       {(owner || admin) && (
         <section>

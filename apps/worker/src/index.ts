@@ -1,3 +1,4 @@
+import { startWhatsApp } from "./whatsapp.js";
 import { startMail } from "./mail/worker.js";
 import { Worker } from "bullmq";
 import { loadEnv, logger, onShutdown } from "@mb/config";
@@ -19,9 +20,11 @@ worker.on("failed", () => log.warn("Diagnostic failed"));
 worker.on("completed", () => log.info("Diagnostic completed"));
 await worker.waitUntilReady();
 const closeMail = await startMail(db, env);
+const closeWhatsApp = await startWhatsApp(db, env);
 log.info("Worker ready");
 onShutdown(async () => {
   try {
+    await closeWhatsApp();
     await closeMail();
     await worker.close();
   } finally {

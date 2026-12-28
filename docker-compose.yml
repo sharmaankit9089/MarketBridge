@@ -55,6 +55,15 @@ services:
     environment:
       <<: *common-env
       SHOP_APPROVAL_REQUIRED: ${SHOP_APPROVAL_REQUIRED:-true}
+      WHATSAPP_PROVIDER_MODE: ${WHATSAPP_PROVIDER_MODE:-mock}
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_EMBEDDED_SIGNUP_CONFIG_ID: ${META_EMBEDDED_SIGNUP_CONFIG_ID:-}
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
@@ -75,6 +84,7 @@ services:
     <<: *runtime
     environment:
       <<: *common-env
+      WHATSAPP_WORKER_CONCURRENCY: ${WHATSAPP_WORKER_CONCURRENCY:-5}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
     command: ["node", "apps/worker/dist/index.js"]
   web:

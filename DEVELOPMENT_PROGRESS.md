@@ -73,11 +73,13 @@ Mock invitation delivery verified. Live email still needs Brevo credentials and 
 
 ## 4. Meta WhatsApp Cloud API integration
 
-NOT_STARTED
+IN_PROGRESS
 
-- [ ] Implement and verify Meta WhatsApp Cloud API integration after explicit approval.
+- [ ] Add typed mock and Graph adapters, owner-bound signup, encrypted credentials, account validation, health and disconnect in apps/api, apps/web and packages/config.
+- [ ] Add MongoDB connection and webhook indexes in packages/database, signed raw webhook acceptance in API and durable async processing in apps/worker.
+- [ ] Verify independent shops, replay prevention, encryption, signed fixtures, deduplication, delivery ordering, failures and browser lifecycle. Run regression, lint, types, builds and local infrastructure checks. Document Meta setup and approvals.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+Inspected git status, AGENTS.md, progress and existing work. Preserve Checkpoints 1–3. Requires local replica set and Redis. Live Meta credentials and approvals pending.
 
 ## 5. WhatsApp QR generation and customer CRM
 

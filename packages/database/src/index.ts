@@ -41,3 +41,4 @@ export async function connect(env: Settings, worker = false) {
 }
 export * from "./accounts.js";
 export * from "./shops.js";
+export * from "./whatsapp.js";

@@ -1,3 +1,4 @@
+import { whatsAppStore } from "./whatsapp.js";
 import { shopStore } from "./shops.js";
 import type { Connection, mongo } from "mongoose";
 import { randomUUID, createHash } from "node:crypto";
@@ -53,6 +54,7 @@ export type Delivery = {
   updatedAt?: Date;
 };
 export function accounts(connection: Connection) {
+  const wa = whatsAppStore(connection);
   const shops = shopStore(connection);
   const db = connection.db!;
   const users = db.collection<Account>("users");
@@ -60,6 +62,7 @@ export function accounts(connection: Connection) {
   async function init() {
     await Promise.all([
       shops.initShops(),
+      wa.initWhatsApp(),
       users.createIndex({ email: 1 }, { unique: true }),
       users.createIndex({ "verify.hash": 1 }, { sparse: true }),
       users.createIndex({ "reset.hash": 1 }, { sparse: true }),
@@ -88,6 +91,6 @@ export function accounts(connection: Connection) {
       { session },
     );
   }
-  return { ...shops, users, mail, init, transaction, enqueue };
+  return { ...wa, ...shops, users, mail, init, transaction, enqueue };
 }
 export type Accounts = ReturnType<typeof accounts>;

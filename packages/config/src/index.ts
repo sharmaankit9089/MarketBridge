@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 const localKey = () => randomBytes(32).toString("hex");
 
 import { z } from "zod";
@@ -74,6 +74,28 @@ const schema = z.object({
   RATE_LIMIT_MAX_REQUESTS: positive.default(100),
   WORKER_CONCURRENCY: positive.max(100).default(5),
   WHATSAPP_PROVIDER_MODE: mode,
+  DATA_ENCRYPTION_KEY: z.preprocess(
+    (v) => v || undefined,
+    z
+      .string()
+      .regex(/^[a-fA-F0-9]{64}$/)
+      .default(localKey),
+  ),
+  META_APP_SECRET: secret,
+  META_WEBHOOK_VERIFY_TOKEN: z.preprocess(
+    (v) => v || undefined,
+    z.string().min(16).default(localKey),
+  ),
+  META_GRAPH_API_VERSION: z.preprocess(
+    (v) => v || undefined,
+    z
+      .string()
+      .regex(/^v\d+\.0$/)
+      .default("v27.0"),
+  ),
+  META_APP_ID: optional,
+  META_EMBEDDED_SIGNUP_CONFIG_ID: optional,
+  WHATSAPP_WORKER_CONCURRENCY: positive.max(50).default(5),
   EMAIL_PROVIDER_MODE: mode,
   PAYMENT_PROVIDER_MODE: mode,
   ALLOW_LIVE_CAMPAIGNS: guard,
@@ -87,12 +109,32 @@ export function parseEnv(input: NodeJS.ProcessEnv) {
         result.error.issues.map((e) => e.path.join(".")).join(", "),
     );
   const env = result.data;
-  if (
-    env.NODE_ENV === "production" ||
-    [env.WHATSAPP_PROVIDER_MODE, env.PAYMENT_PROVIDER_MODE].includes("live")
-  )
+  if (env.WHATSAPP_PROVIDER_MODE === "mock" && !input.META_APP_SECRET) {
+    env.META_APP_SECRET = createHmac(
+      "sha256",
+      Buffer.from(env.DATA_ENCRYPTION_KEY, "hex"),
+    )
+      .update("marketbridge/mock-webhook/v1")
+      .digest("hex");
+  }
+  if (env.NODE_ENV === "production" || env.PAYMENT_PROVIDER_MODE === "live")
     throw new Error(
       "Production and live providers disabled until adapters are configured",
+    );
+  if (
+    env.WHATSAPP_PROVIDER_MODE === "live" &&
+    (env.NODE_ENV === "test" ||
+      !input.DATA_ENCRYPTION_KEY ||
+      !input.META_APP_SECRET ||
+      !input.META_WEBHOOK_VERIFY_TOKEN ||
+      !/^\d+$/.test(env.META_APP_ID ?? "") ||
+      !/^\d+$/.test(env.META_EMBEDDED_SIGNUP_CONFIG_ID ?? "") ||
+      !input.META_GRAPH_API_VERSION ||
+      !env.APP_URL.startsWith("https:") ||
+      env.META_APP_SECRET === env.META_WEBHOOK_VERIFY_TOKEN)
+  )
+    throw new Error(
+      "Live WhatsApp requires HTTPS, Meta credentials, version, verification token and encryption key",
     );
   if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET)
     throw new Error("Use independent signing keys");

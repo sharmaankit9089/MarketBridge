@@ -7,6 +7,7 @@ import { accounts, connect } from "@mb/database";
 import { createApp } from "../apps/api/src/app.js";
 import { authService } from "../apps/api/src/modules/auth/service.js";
 import { startMail } from "../apps/worker/src/mail/worker.js";
+import { startWhatsApp } from "../apps/worker/src/whatsapp.js";
 import { MockEmailProvider } from "../apps/worker/src/mail/providers.js";
 import type { EmailProvider } from "../apps/worker/src/mail/providers.js";
 export async function fixture(provider?: EmailProvider, budget = 300) {
@@ -57,5 +58,6 @@ export async function fixture(provider?: EmailProvider, budget = 300) {
     for (const file of await readdir(folder)) await unlink(join(folder, file));
     await rmdir(folder);
   }
-  return { app, store, env, auth, token, close };
+  const webhooks = () => startWhatsApp(db, env, id + "-wa");
+  return { app, store, env, auth, token, close, webhooks };
 }

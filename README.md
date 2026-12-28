@@ -2,6 +2,8 @@
 
 Connect. Engage. Grow.
 
+Active shop owners can [connect WhatsApp](docs/whatsapp.md) from My shops. Use mock mode for local testing.
+
 Use [My shops](http://localhost:5173/#/shops) after signing in. See [business management](docs/shops.md) for approval, staff invitations, support and admin access.
 
 [Register locally](http://localhost:5173/#/register) and follow the [authentication, mock inbox and Brevo guide](docs/authentication.md). Use fictitious addresses in mock mode.

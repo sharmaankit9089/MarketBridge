@@ -1,3 +1,5 @@
+import { webhooks } from "./modules/whatsapp/webhooks.js";
+import { whatsappRoutes } from "./modules/whatsapp/routes.js";
 import { shopRoutes } from "./modules/shops/routes.js";
 import express, { type ErrorRequestHandler } from "express";
 import { randomUUID } from "node:crypto";
@@ -47,6 +49,7 @@ export function createApp(
   );
   const api = express.Router();
   app.use("/api/v1", api);
+  if (services) api.use("/webhooks/whatsapp", webhooks(env, services.store));
   api.get("/health/live", (_, res) => {
     res.json(
       healthSchema.parse({
@@ -78,6 +81,8 @@ export function createApp(
     }),
   );
   api.use(express.json({ limit: "64kb" }));
+  if (services)
+    api.use("/shops", whatsappRoutes(env, services.auth, services.store));
   if (services)
     api.use("/shops", shopRoutes(env, services.auth, services.store));
   if (services) api.use("/auth", routes(env, services.auth, services.store));
