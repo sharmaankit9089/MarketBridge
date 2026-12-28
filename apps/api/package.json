@@ -10,15 +10,19 @@
   },
   "dependencies": {
     "@mb/config": "workspace:*",
-    "@mb/shared": "workspace:*",
     "@mb/database": "workspace:*",
-    "express": "^5.2.1",
-    "helmet": "^8.1.0",
+    "@mb/shared": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "cookie": "^2.0.2",
     "cors": "^2.8.5",
-    "express-rate-limit": "^8.2.0"
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.0",
+    "helmet": "^8.1.0",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/express": "^5.0.5",
-    "@types/cors": "^2.8.19"
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5"
   }
 }

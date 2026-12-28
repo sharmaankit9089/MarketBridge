@@ -39,3 +39,5 @@ export async function connect(env: Settings, worker = false) {
     throw new Error("Dependency startup failed");
   }
 }
+export * from "./accounts.js";
+export * from "./shops.js";

@@ -1,3 +1,4 @@
+import { startMail } from "./mail/worker.js";
 import { Worker } from "bullmq";
 import { loadEnv, logger, onShutdown } from "@mb/config";
 import { connect, diagnosticQueue } from "@mb/database";
@@ -17,9 +18,11 @@ worker.on("error", () => log.error("Queue connection error"));
 worker.on("failed", () => log.warn("Diagnostic failed"));
 worker.on("completed", () => log.info("Diagnostic completed"));
 await worker.waitUntilReady();
+const closeMail = await startMail(db, env);
 log.info("Worker ready");
 onShutdown(async () => {
   try {
+    await closeMail();
     await worker.close();
   } finally {
     await db.close();

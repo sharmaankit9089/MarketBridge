@@ -12,3 +12,4 @@ export const errorSchema = z.object({
     requestId: z.uuid(),
   }),
 });
+export * from "./shops.js";

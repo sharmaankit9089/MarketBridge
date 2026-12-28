@@ -2,8 +2,15 @@ x-runtime: &runtime
   build:
     context: .
     dockerfile: infrastructure/docker/server.Dockerfile
-  environment:
+  environment: &common-env
     NODE_ENV: development
+    JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+    JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-}
+    EMAIL_PROVIDER_MODE: ${EMAIL_PROVIDER_MODE:-mock}
+    BREVO_EMAIL_DAILY_LIMIT: ${BREVO_EMAIL_DAILY_LIMIT:-300}
+    BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+    BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-MarketBridge}
+    BREVO_REPLY_TO_EMAIL: ${BREVO_REPLY_TO_EMAIL:-}
     MONGODB_URI: mongodb://mongo:27017/marketbridge?replicaSet=rs0&directConnection=true
     REDIS_URL: redis://redis:6379
     CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
@@ -45,6 +52,13 @@ services:
       retries: 15
   api:
     <<: *runtime
+    environment:
+      <<: *common-env
+      SHOP_APPROVAL_REQUIRED: ${SHOP_APPROVAL_REQUIRED:-true}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_WEBHOOK_AUTH_SECRET: ${BREVO_WEBHOOK_AUTH_SECRET:-}
     command: ["node", "apps/api/dist/server.js"]
     ports: ["127.0.0.1:5000:5000"]
     healthcheck:
@@ -59,6 +73,9 @@ services:
       retries: 15
   worker:
     <<: *runtime
+    environment:
+      <<: *common-env
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
     command: ["node", "apps/worker/dist/index.js"]
   web:
     build:

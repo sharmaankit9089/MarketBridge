@@ -1,3 +1,6 @@
+import { randomBytes } from "node:crypto";
+const localKey = () => randomBytes(32).toString("hex");
+
 import { z } from "zod";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
@@ -6,10 +9,48 @@ import pino from "pino";
 const mode = z.enum(["mock", "live"]).default("mock");
 const guard = z.literal("false").default("false");
 const positive = z.coerce.number().int().positive();
+const optional = z.string().optional();
+const secret = z.preprocess(
+  (v) => v || undefined,
+  z.string().min(32).default(localKey),
+);
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  APP_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((v) => new URL(v).origin === v)
+    .default("http://localhost:5173"),
+  JWT_ACCESS_SECRET: secret,
+  JWT_REFRESH_SECRET: secret,
+  JWT_ACCESS_EXPIRY: z
+    .string()
+    .regex(/^([1-9]|[12]\d|30)m$/)
+    .default("15m"),
+  JWT_REFRESH_EXPIRY: z
+    .string()
+    .regex(/^([1-9]|[12]\d|30)d$/)
+    .default("7d"),
+  JWT_ISSUER: z.string().min(1).default("marketbridge"),
+  JWT_AUDIENCE: z.string().min(1).default("marketbridge-web"),
+  PASSWORD_RESET_EXPIRY_MINUTES: positive.max(60).default(15),
+  EMAIL_VERIFICATION_EXPIRY_MINUTES: positive.max(2880).default(1440),
+  SUPER_ADMIN_EMAIL: z.email().toLowerCase().or(z.literal("")).optional(),
+  SUPER_ADMIN_PASSWORD: optional,
+  BREVO_API_KEY: optional,
+  BREVO_API_BASE_URL: z
+    .literal("https://api.brevo.com/v3")
+    .default("https://api.brevo.com/v3"),
+  BREVO_SENDER_EMAIL: z.email().or(z.literal("")).optional(),
+  BREVO_SENDER_NAME: z.string().min(1).default("MarketBridge"),
+  BREVO_REPLY_TO_EMAIL: z.email().or(z.literal("")).optional(),
+  BREVO_WEBHOOK_AUTH_SECRET: optional,
+  BREVO_EMAIL_DAILY_LIMIT: positive.default(300),
+  SHOP_APPROVAL_REQUIRED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
   API_PORT: positive.max(65535).default(5000),
   MONGODB_URI: z
     .url({ protocol: /^mongodb(\+srv)?$/ })
@@ -48,15 +89,36 @@ export function parseEnv(input: NodeJS.ProcessEnv) {
   const env = result.data;
   if (
     env.NODE_ENV === "production" ||
-    [
-      env.WHATSAPP_PROVIDER_MODE,
-      env.EMAIL_PROVIDER_MODE,
-      env.PAYMENT_PROVIDER_MODE,
-    ].includes("live")
+    [env.WHATSAPP_PROVIDER_MODE, env.PAYMENT_PROVIDER_MODE].includes("live")
   )
     throw new Error(
       "Production and live providers disabled until adapters are configured",
     );
+  if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET)
+    throw new Error("Use independent signing keys");
+  if (
+    Boolean(env.SUPER_ADMIN_EMAIL) !== Boolean(env.SUPER_ADMIN_PASSWORD) ||
+    (env.SUPER_ADMIN_PASSWORD &&
+      (env.SUPER_ADMIN_PASSWORD.length < 12 ||
+        Buffer.byteLength(env.SUPER_ADMIN_PASSWORD) > 72))
+  )
+    throw new Error("Invalid bootstrap settings");
+  if (
+    env.EMAIL_PROVIDER_MODE === "live" &&
+    (!env.BREVO_API_KEY?.trim() ||
+      !env.BREVO_SENDER_EMAIL ||
+      env.NODE_ENV === "test" ||
+      !input.JWT_ACCESS_SECRET ||
+      !input.JWT_REFRESH_SECRET)
+  )
+    throw new Error(
+      "Live email requires sender, API key and persistent signing keys",
+    );
+  if (
+    env.BREVO_WEBHOOK_AUTH_SECRET &&
+    env.BREVO_WEBHOOK_AUTH_SECRET.length < 32
+  )
+    throw new Error("Weak webhook secret");
   return env;
 }
 export type Settings = ReturnType<typeof parseEnv>;

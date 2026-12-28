@@ -28,19 +28,48 @@ Docker Compose passed with docker compose up --build -d --wait. All five service
 
 ## 2. Authentication and Brevo transactional email
 
-NOT_STARTED
+VERIFIED
 
-- [ ] Implement and verify Authentication and Brevo transactional email after explicit approval.
+- [x] Implemented registration, verification and resend, login, logout, refresh rotation and reuse detection, password recovery and change, protected profiles, session listing and revocation, account status transitions and Super Admin bootstrap.
+- [x] Implemented ten multipart templates, BullMQ priorities, quota handling, retry, mock inbox, Brevo REST transport and authenticated delivery callbacks.
+- [x] Added React authentication pages, OpenAPI paths, configuration, documentation, isolation fixtures and regression tests.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+### Changes and decisions
+
+Created apps/api/src/error.ts, apps/api/src/modules/auth/{routes,service}.ts, apps/web/src/auth.tsx, apps/worker/src/mail/{providers,worker}.ts, packages/database/src/accounts.ts, docs/authentication.md and tests/{auth-fixture.ts,browser/auth.spec.ts,integration/auth.test.ts,unit/email.test.ts}. Updated api and web manifests, pnpm-lock.yaml, root manifest formatting, API app/server, web main, worker entry, config and database exports, docker-compose.yml, docs/openapi.yaml, docs/architecture.md, README.md and this tracker. The existing .env.example already reserves all settings.
+
+Installed bcryptjs for hashing, jose for signed access tokens, cookie for refresh parsing, Zod directly in the API and react-router for hash routes. Embedded sessions are bounded to ten and checked on every protected request. Transactions pair account mutations with email intents. Only IDs enter the queue. See [architecture](docs/architecture.md) for data flow.
+
+### Validation
+
+Started from clean main with Docker MongoDB and Redis available. Ran git status -sb, docker compose ps, pnpm --filter @mb/api add bcryptjs jose cookie zod@4, pnpm --filter @mb/web add react-router@7, pnpm format, pnpm lint, pnpm typecheck, pnpm build, pnpm test, pnpm test:integration, pnpm test:e2e, docker compose config -q and docker compose up -d --build --wait. Corrected initial web tuple typing errors. Final lint, type checking, builds and git diff --check passed. 17 unit/HTTP, 4 integration and 2 Chromium tests passed with zero failures including Checkpoint 1 regressions. Integration used real MongoDB and Redis with disposable test records. Playwright ran with an isolated authentication API and mock worker. Brevo message-ID normalization accounts for optional brackets.
+
+Mock verification passed including retry, quota, token replay, invalid or expired tokens, session revocation, account suspension and recovery. Simulated Brevo send and callback checks passed. Local Compose smoke verified registration, mock verification and welcome delivery, login and logout with disposable records.
+
+Live verification pending. No live sends, hosted CI, pushes or deployments. Requires a Brevo account, API key, verified sender and optional webhook secret with a reachable HTTPS endpoint. No blocker to local use. Production remains disabled. Local keys are ephemeral unless configured, rate limits are per API process, mail attempts count toward a UTC budget and delivery is at least once. See [manual instructions](docs/authentication.md) for setup and limitations. Await explicit approval for Checkpoint 3.
 
 ## 3. Multi-tenancy, shop management and Super Admin
 
-NOT_STARTED
+VERIFIED
 
-- [ ] Implement and verify Multi-tenancy, shop management and Super Admin after explicit approval.
+- [x] Created shared business contracts, indexed shop, staff, support, notification and audit collections. Scoped access to authenticated ownership or current staff membership.
+- [x] Added owner profile and preferences, email-bound invitations and permissions, removal, progress and notifications. Implemented searchable admin directory, business approval, suspension, reactivation, support and activity.
+- [x] Integrated onboarding and entitlement checks. Verified two independent shops, forged access, revoked permissions, suspension, support isolation, audit and mock invitation delivery.
+- [x] Rebuilt and verified the local stack and documented the browser walkthrough.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+### Decisions and changes
+
+Reviewed git status, AGENTS.md and the previous tracker first. Preserved the uncommitted Checkpoint 2 changes. Created packages/{database,shared}/src/shops.ts, apps/api/src/modules/shops/{routes,service,entitlements}.ts, apps/web/src/shops.{tsx,css}, tests/integration/shops.test.ts and docs/shops.md. Updated shared and database exports, accounts.ts, config, .env.example, docker-compose.yml, the Express app, React routes/auth, worker mail handling, tests/browser/auth.spec.ts, OpenAPI, README and tracker. No new dependencies.
+
+Each owner can own one business and be staff at other businesses. Invitations last seven days and require a verified matching account. Staff permissions are per shop. Sensitive changes are transactional with audit records. Approval defaults on through SHOP_APPROVAL_REQUIRED. A logo is an HTTPS URL. Unpaid access is isolated to development/test. Suspended shops cannot pass campaign authorization. No campaign execution, live integration or billing was added.
+
+### Results and remaining work
+
+- Ran pnpm format, pnpm lint, pnpm typecheck, pnpm exec tsc --noEmit, pnpm build and git diff --check successfully. Fixed the shop filter type and an optional audit target that MongoDB serialized as null.
+- pnpm test passed 17/17. pnpm test:integration passed 5/5 with MongoDB and Redis. The first combined browser journey timed out. Split authentication and business scenarios. pnpm test:e2e --workers=1 passed 3/3 including owner creation, support, admin approval and audit.
+- docker compose config -q, docker compose build api worker, docker compose build web and docker compose up -d --no-build --wait succeeded. Container smoke test verified registration, shop creation, scoped detail, pending status, notification and audit. Temporary data removed.
+
+Mock invitation delivery verified. Live email still needs Brevo credentials and was not attempted. No new external credentials needed. Manual verification and Super Admin setup are in [the shop guide](docs/shops.md). Local Docker builds were slow. No outstanding Checkpoint 3 blockers. Wait for explicit approval for Checkpoint 4.
 
 ## 4. Meta WhatsApp Cloud API integration
 

@@ -5,6 +5,607 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /shops:
+    get:
+      summary: List accessible shops and email-bound invitations
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: onboarding, schema: { type: string } }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+    post:
+      summary: Create an owned shop
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, category, publicId, email, phone, address]
+              properties:
+                name: { type: string }
+                category: { type: string }
+                description: { type: string }
+                publicId: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                address: { type: string }
+                logo: { type: string }
+                timezone: { type: string }
+                language: { type: string }
+      responses:
+        "201": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}:
+    get:
+      summary: Read authorized business details and progress
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+    put:
+      summary: Update business details
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, category, publicId, email, phone, address]
+              properties:
+                name: { type: string }
+                category: { type: string }
+                description: { type: string }
+                publicId: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                address: { type: string }
+                logo: { type: string }
+                timezone: { type: string }
+                language: { type: string }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}/staff:
+    post:
+      summary: Invite a staff member
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, permissions]
+              properties:
+                email: { type: string }
+                permissions:
+                  {
+                    type: array,
+                    uniqueItems: true,
+                    items:
+                      {
+                        type: string,
+                        enum:
+                          [profile, customers, templates, campaigns, analytics],
+                      },
+                  }
+      responses:
+        "201": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}/staff/{member}:
+    patch:
+      summary: Replace staff permissions
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: path,
+            name: member,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [permissions]
+              properties:
+                permissions:
+                  {
+                    type: array,
+                    uniqueItems: true,
+                    items:
+                      {
+                        type: string,
+                        enum:
+                          [profile, customers, templates, campaigns, analytics],
+                      },
+                  }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+    delete:
+      summary: Remove membership or revoke invitation
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: path,
+            name: member,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/invitations/{invite}/accept:
+    post:
+      summary: Accept an invitation as its verified recipient
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: invite,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}/support:
+    post:
+      summary: Open a support ticket
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [subject, body]
+              properties:
+                subject: { type: string }
+                body: { type: string }
+      responses:
+        "201": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}/support/{ticket}/resolve:
+    post:
+      summary: Resolve a ticket as administrator
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: path,
+            name: ticket,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reply]
+              properties:
+                reply: { type: string }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/{id}/status:
+    post:
+      summary: Transition a shop as administrator
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: { type: string, enum: [approve, suspend, reactivate] }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/platform/audit:
+    get:
+      summary: List platform activity as administrator
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer } }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /shops/platform/support:
+    get:
+      summary: List unresolved requests as administrator
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer } }
+      responses:
+        "200": { description: Standard success envelope }
+        default: { description: Standard error envelope }
+  /auth/register:
+    post:
+      summary: register
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12, format: password }
+      responses:
+        "202":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/login:
+    post:
+      summary: login
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12, format: password }
+      responses:
+        "200":
+          description: Access token and user profile with HttpOnly refresh cookie
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/verify-email:
+    post:
+      summary: verify email
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/resend-verification:
+    post:
+      summary: resend verification
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "202":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/forgot-password:
+    post:
+      summary: forgot password
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "202":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/reset-password:
+    post:
+      summary: reset password
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string }
+                newPassword: { type: string, minLength: 12, format: password }
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/change-password:
+    post:
+      summary: change password
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword:
+                  { type: string, minLength: 12, format: password }
+                newPassword: { type: string, minLength: 12, format: password }
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/logout:
+    post:
+      summary: logout
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/refresh:
+    post:
+      summary: refresh
+      security: [{ refreshCookie: [] }]
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Access token and user profile with HttpOnly refresh cookie
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/me:
+    get:
+      summary: me
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/sessions:
+    get:
+      summary: sessions
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/sessions/{id}/revoke:
+    post:
+      summary: sessions/{id}/revoke
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/accounts/{id}/status:
+    post:
+      summary: accounts/{id}/status
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, const: "1" },
+          }
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, suspended] }
+      responses:
+        "200":
+          description: Standard success envelope
+        default:
+          description: Error envelope with code, message and requestId
+  /auth/brevo/events:
+    post:
+      summary: Record authenticated Brevo delivery status
+      security: [{ webhook: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event, message-id]
+              properties:
+                event: { type: string }
+                message-id: { type: string }
+      responses:
+        "204": { description: Callback processed or duplicate ignored }
+        "403": { description: Callback not authorized }
   /health/live:
     get:
       summary: Check HTTP liveness
@@ -34,6 +635,10 @@ paths:
                       message: { type: string }
                       requestId: { type: string, format: uuid }
 components:
+  securitySchemes:
+    webhook: { type: http, scheme: bearer }
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    refreshCookie: { type: apiKey, in: cookie, name: mb_refresh }
   responses:
     Health:
       description: Healthy

@@ -1,3 +1,6 @@
+import { Shops } from "./shops.js";
+import { HashRouter, Link, Route, Routes } from "react-router";
+import { authPages, AuthPage } from "./auth.js";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Activity, RefreshCw, Waypoints } from "lucide-react";
@@ -42,6 +45,9 @@ function Status() {
       <header className="flex items-center gap-3 text-xl font-bold tracking-tight">
         <Waypoints className="text-teal-700" size={32} />
         {name}
+        <Link to="/login" className="ml-auto text-base text-teal-800">
+          Sign in
+        </Link>
       </header>
       <h1 className="mt-14 mb-6 text-4xl font-semibold tracking-tight">
         Service status
@@ -78,4 +84,18 @@ function Status() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<Status />);
+createRoot(document.getElementById("root")!).render(
+  <HashRouter>
+    <Routes>
+      <Route path="/shops" element={<Shops />} />
+      <Route path="/" element={<Status />} />
+      {authPages.map((page) => (
+        <Route
+          path={page}
+          key={page}
+          element={<AuthPage key={page} page={page} />}
+        />
+      ))}
+    </Routes>
+  </HashRouter>,
+);

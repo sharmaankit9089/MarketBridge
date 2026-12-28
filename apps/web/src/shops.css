@@ -1,0 +1,61 @@
+.shops section {
+  background: white;
+  border: 1px solid #dce5e7;
+  border-radius: 18px;
+  margin-bottom: 18px;
+  padding: clamp(18px, 4vw, 32px);
+  overflow-wrap: anywhere;
+}
+.shops h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin-bottom: 16px;
+}
+.shops label {
+  font-size: 0.9rem;
+  display: block;
+  font-weight: 500;
+}
+.shops :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 5px;
+  border: 1px solid #cad5df;
+  border-radius: 8px;
+  outline-color: #087569;
+  font-weight: 400;
+}
+.shops input:read-only:not([type="checkbox"]) {
+  background: #f5f8fa;
+}
+.shops button {
+  padding: 10px 17px;
+  margin: 14px 10px 0 0;
+  border-radius: 9px;
+  background: #11645e;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.shops button:hover {
+  background: #104845;
+}
+.shops button.danger {
+  background: #9d2440;
+}
+.shops button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.shops textarea {
+  min-height: 95px;
+}
+.shops form label + label {
+  margin-top: 8px;
+}
+.shops .grid label,
+.shops .flex label {
+  margin: 0;
+}

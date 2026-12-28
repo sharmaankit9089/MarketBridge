@@ -2,6 +2,10 @@
 
 Connect. Engage. Grow.
 
+Use [My shops](http://localhost:5173/#/shops) after signing in. See [business management](docs/shops.md) for approval, staff invitations, support and admin access.
+
+[Register locally](http://localhost:5173/#/register) and follow the [authentication, mock inbox and Brevo guide](docs/authentication.md). Use fictitious addresses in mock mode.
+
 Checkpoint 1 supplies a local service status page, API and diagnostic worker. See [architecture](docs/architecture.md), [health API](docs/openapi.yaml) and [checkpoint record](DEVELOPMENT_PROGRESS.md).
 
 ## Run the complete stack
@@ -51,9 +55,9 @@ Seed adds a deduplicated diagnostic probe. Check worker output for Diagnostic co
 
 Defaults require no .env. For host development run `pnpm secrets` once to create an ignored .env from [.env.example](.env.example) with random development keys. Existing files are never overwritten. Shell settings take precedence. Only VITE_ values are public. Keep secrets out of them.
 
-- NODE_ENV selects development or test. Production and live modes fail closed while integrations are absent.
+- NODE_ENV selects development or test. Production, live WhatsApp and live payments remain disabled.
 - API_PORT and CORS_ORIGINS configure the listener and comma-separated browser origins. VITE_API_BASE_URL and VITE_APP_NAME configure the browser at build time.
 - MONGODB_URI and REDIS_URL come from local services. WORKER_CONCURRENCY limits parallel jobs. RATE_LIMIT_WINDOW_MS and RATE_LIMIT_MAX_REQUESTS configure the in-process application limiter. Health probes are exempt. LOG_LEVEL controls structured logs.
-- WHATSAPP_PROVIDER_MODE, EMAIL_PROVIDER_MODE and PAYMENT_PROVIDER_MODE stay mock. ALLOW_LIVE_CAMPAIGNS and ALLOW_LIVE_PAYMENTS stay false. Remaining template entries reserve future settings and are unused.
+- WHATSAPP_PROVIDER_MODE and PAYMENT_PROVIDER_MODE stay mock. EMAIL_PROVIDER_MODE defaults to mock. ALLOW_LIVE_CAMPAIGNS and ALLOW_LIVE_PAYMENTS stay false. Remaining template entries reserve future settings and are unused.
 
 <!-- Original repository greeting: HEY -->
