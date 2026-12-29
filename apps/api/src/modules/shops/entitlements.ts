@@ -36,7 +36,7 @@ export async function requireCampaignAccess(
   )
     throw new HttpError(403, "FORBIDDEN", "Campaign access denied");
 }
-export function onboarding(shop: Shop) {
+export function onboarding(shop: Shop, qrReady = false) {
   return [
     { name: "Email verified", done: true },
     { name: "Business profile", done: true },
@@ -49,6 +49,6 @@ export function onboarding(shop: Shop) {
       name: "WhatsApp connection",
       done: shop.integrationStatus === "connected",
     },
-    { name: "QR code", done: shop.onboardingStatus === "ready" },
+    { name: "QR code", done: qrReady },
   ];
 }

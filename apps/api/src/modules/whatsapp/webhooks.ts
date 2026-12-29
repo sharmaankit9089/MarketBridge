@@ -12,9 +12,25 @@ import { vault } from "./crypto.js";
 
 const id = z.string().min(1).max(200);
 const stamp = z.string().regex(/^\d{1,11}$/);
-const message = z.looseObject({ id, timestamp: stamp, type: id });
+const optionalId = z.string().max(200).nullish();
+const message = z.looseObject({
+  id,
+  timestamp: stamp,
+  type: id,
+  from: optionalId,
+  from_user_id: optionalId,
+});
 const status = z.looseObject({ id, timestamp: stamp, status: id });
 const value = z.looseObject({
+  contacts: z
+    .array(
+      z.looseObject({
+        wa_id: optionalId,
+        user_id: optionalId,
+        profile: z.looseObject({ name: z.string().optional() }).optional(),
+      }),
+    )
+    .optional(),
   metadata: z.object({ phone_number_id: id }).optional(),
   messages: z.array(message).optional(),
   statuses: z.array(status).optional(),
@@ -62,7 +78,22 @@ function normalize(payload: Payload, appId?: string) {
             ...scope,
             kind: "message",
             key: m.id,
-            payload: m,
+            payload: {
+              ...m,
+              contact:
+                !m.from &&
+                !m.from_user_id &&
+                value.messages?.length === 1 &&
+                value.contacts?.length === 1
+                  ? value.contacts[0]
+                  : value.contacts?.find(
+                      (c) =>
+                        (m.from_user_id && c.user_id === m.from_user_id) ||
+                        (m.from &&
+                          c.wa_id === m.from &&
+                          (!m.from_user_id || !c.user_id)),
+                    ),
+            },
             at: new Date(Number(m.timestamp) * 1000),
           });
         for (const s of value.statuses ?? []) {

@@ -1,0 +1,83 @@
+.standee {
+  text-align: center;
+  border: 2px solid #11645e;
+  border-radius: 16px;
+  padding: 18px;
+  color: #104845;
+}
+.standee h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.standee p {
+  font-size: 0.875rem;
+  margin-top: 6px;
+}
+.qr-panel a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.crm table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.crm th,
+.crm td {
+  padding: 12px;
+  border-bottom: 1px solid #dae6e4;
+}
+.crm th {
+  background: #f3f8f8;
+}
+.shops .crm button.profile {
+  background: none;
+  color: #11645e;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+.crm td span {
+  display: inline-block;
+  border-radius: 16px;
+  background: #eef2f6;
+  padding: 4px 10px;
+  text-transform: capitalize;
+}
+.crm td .subscribed {
+  background: #d4f4eb;
+  color: #075344;
+}
+.crm td .opted_out {
+  background: #ffe4e7;
+  color: #9d2440;
+}
+@media print {
+  body:has(.standee) *:not(:has(.standee), .standee, .standee *) {
+    display: none !important;
+  }
+  body:has(.standee) *:has(.standee) {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  .standee {
+    max-width: 145mm;
+    margin: 12mm auto;
+    padding: 10mm;
+    break-inside: avoid;
+  }
+  .standee img[alt="WhatsApp QR preview"] {
+    width: 100mm;
+    margin: auto;
+  }
+  .standee h3 {
+    font-size: 24pt;
+  }
+  .standee strong {
+    font-size: 18pt;
+  }
+}

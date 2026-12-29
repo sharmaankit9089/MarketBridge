@@ -5,6 +5,109 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /q/{code}:
+    get:
+      summary: Count an anonymous request and redirect to the connected WhatsApp number
+      parameters:
+        - {
+            in: path,
+            name: code,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "302": { description: WhatsApp click-to-chat redirect }
+        "404": { description: Code unavailable }
+  /shops/{id}/qr:
+    parameters:
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    get:
+      summary: Read QR preview, image downloads, wording and scan count
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: QR details or null }
+    post:
+      summary: Generate or replace the shop QR code as owner
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: New QR details }
+  /shops/{id}/customers:
+    get:
+      summary: List customers or export the filtered set as owner
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: tag, schema: { type: string } }
+        - {
+            in: query,
+            name: source,
+            schema: { type: string, enum: [qr, whatsapp] },
+          }
+        - {
+            in: query,
+            name: consentStatus,
+            schema: { type: string, enum: [unknown, subscribed, opted_out] },
+          }
+        - {
+            in: query,
+            name: format,
+            schema: { type: string, enum: [csv, xlsx] },
+          }
+      responses:
+        "200":
+          {
+            description: Customer page or base64 file content in success envelope,
+          }
+  /shops/{id}/customers/{customerId}:
+    parameters:
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - {
+          in: path,
+          name: customerId,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    patch:
+      summary: Replace customer tags
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tags]
+              properties:
+                tags:
+                  {
+                    type: array,
+                    maxItems: 20,
+                    items: { type: string, maxLength: 40 },
+                  }
+      responses:
+        "200": { description: Updated customer ID }
+    delete:
+      summary: Delete a customer and consent history as owner
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: Deleted customer ID }
   /shops/{id}/whatsapp:
     get:
       summary: Read connection health and public signup parameters

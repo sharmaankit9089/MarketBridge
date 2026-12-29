@@ -1,3 +1,4 @@
+import { acquire } from "./customers.js";
 import { Worker, Queue, UnrecoverableError } from "bullmq";
 import { randomUUID } from "node:crypto";
 import {
@@ -15,7 +16,12 @@ const rank: Record<DeliveryState, number> = {
   delivered: 3,
   read: 4,
 };
-export async function processWebhook(db: Accounts, shopId: string, id: string) {
+export async function processWebhook(
+  db: Accounts,
+  shopId: string,
+  id: string,
+  key: string,
+) {
   await db.transaction(async (session) => {
     const event = await db.events.findOne(
       { _id: id, shopId, state: "pending" },
@@ -37,6 +43,12 @@ export async function processWebhook(db: Accounts, shopId: string, id: string) {
       );
       return;
     }
+    if (
+      event.kind === "message" &&
+      account.status === "connected" &&
+      (!account.expiresAt || account.expiresAt > new Date())
+    )
+      await acquire(db, session, event, shopId, key);
     if (event.delivery && event.messageKey) {
       const _id = digest(shopId + ":" + event.messageKey);
       const current = await db.receipts.findOne({ _id, shopId }, { session });
@@ -68,7 +80,12 @@ export async function processWebhook(db: Accounts, shopId: string, id: string) {
     }
     await db.events.updateOne(
       { _id: id, shopId, state: "pending" },
-      { $set: { state: "processed", processedAt: new Date() } },
+      {
+        $set: { state: "processed", processedAt: new Date() },
+        ...(event.kind === "message"
+          ? { $unset: { encryptedPayload: "" as const } }
+          : {}),
+      },
       { session },
     );
     await db.record(
@@ -91,6 +108,7 @@ export async function startWhatsApp(
   const store = accounts(db.mongo),
     log = logger(env, "whatsapp");
   await store.initWhatsApp();
+  await store.initCustomers();
   const connection = db.redis;
   const queue = new Queue(name, { connection });
   queue.on("error", () => log.error("Webhook queue unavailable"));
@@ -99,7 +117,7 @@ export async function startWhatsApp(
     async (job) => {
       const { shopId, id } = job.data;
       try {
-        await processWebhook(store, shopId, id);
+        await processWebhook(store, shopId, id, env.DATA_ENCRYPTION_KEY);
       } catch {
         if (job.attemptsMade >= 4) {
           await store.events.updateOne(

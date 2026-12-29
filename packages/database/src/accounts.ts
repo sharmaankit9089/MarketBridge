@@ -1,3 +1,4 @@
+import { customerStore } from "./customers.js";
 import { whatsAppStore } from "./whatsapp.js";
 import { shopStore } from "./shops.js";
 import type { Connection, mongo } from "mongoose";
@@ -54,6 +55,7 @@ export type Delivery = {
   updatedAt?: Date;
 };
 export function accounts(connection: Connection) {
+  const crm = customerStore(connection);
   const wa = whatsAppStore(connection);
   const shops = shopStore(connection);
   const db = connection.db!;
@@ -61,6 +63,7 @@ export function accounts(connection: Connection) {
   const mail = db.collection<Delivery>("emailDeliveries");
   async function init() {
     await Promise.all([
+      crm.initCustomers(),
       shops.initShops(),
       wa.initWhatsApp(),
       users.createIndex({ email: 1 }, { unique: true }),
@@ -91,6 +94,6 @@ export function accounts(connection: Connection) {
       { session },
     );
   }
-  return { ...wa, ...shops, users, mail, init, transaction, enqueue };
+  return { ...crm, ...wa, ...shops, users, mail, init, transaction, enqueue };
 }
 export type Accounts = ReturnType<typeof accounts>;

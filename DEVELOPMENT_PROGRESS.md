@@ -73,21 +73,45 @@ Mock invitation delivery verified. Live email still needs Brevo credentials and 
 
 ## 4. Meta WhatsApp Cloud API integration
 
-IN_PROGRESS
+VERIFIED
 
-- [ ] Add typed mock and Graph adapters, owner-bound signup, encrypted credentials, account validation, health and disconnect in apps/api, apps/web and packages/config.
-- [ ] Add MongoDB connection and webhook indexes in packages/database, signed raw webhook acceptance in API and durable async processing in apps/worker.
-- [ ] Verify independent shops, replay prevention, encryption, signed fixtures, deduplication, delivery ordering, failures and browser lifecycle. Run regression, lint, types, builds and local infrastructure checks. Document Meta setup and approvals.
+- [x] Add typed mock and Graph adapters, owner-bound signup, encrypted credentials, account validation, health and disconnect in apps/api, apps/web and packages/config.
+- [x] Add MongoDB connection and webhook indexes in packages/database, signed raw webhook acceptance in API and durable async processing in apps/worker.
+- [x] Verify independent shops, replay prevention, encryption, signed fixtures, deduplication, delivery ordering, failures and browser lifecycle. Run regression, lint, types, builds and local infrastructure checks. Document Meta setup and approvals.
 
-Inspected git status, AGENTS.md, progress and existing work. Preserve Checkpoints 1–3. Requires local replica set and Redis. Live Meta credentials and approvals pending.
+### Decisions and changes
+
+Reviewed Git, AGENTS.md, progress and existing modules before work. Preserved Checkpoints 1–3. Added apps/api/src/modules/whatsapp, apps/web/src/{meta-signup.ts,whatsapp.tsx}, packages/database/src/whatsapp.ts, apps/worker/src/whatsapp.ts and unit, integration and browser tests. Updated app registration, shops UI, worker startup, database exports and accounts, configuration, secrets generator, Compose, test fixture, README and OpenAPI. No new packages.
+
+Each active shop has one exclusive WABA and phone. Signup state is single-use and bound to the owner session for five minutes. AES-256-GCM protects stored tokens and routed event payloads. Expiry requires reauthorization. MongoDB persists signed events before acknowledgement. BullMQ carries shop and event IDs. The worker processes receipts and revocations. Coexistence depends on eligibility. No CRM imports or campaign endpoint.
+
+### Verification on 28–29 December 2026
+
+- Local mock VERIFIED. Ran pnpm secrets for the missing ignored local .env, pnpm lint, pnpm typecheck, pnpm build and git diff --check successfully. Vite warned about the host chunk size and Zod annotations. The final Docker JS bundle was 376.74 kB.
+- pnpm test passed 21/21. pnpm test:integration --no-file-parallelism passed 6/6 against MongoDB replica set and Redis. pnpm test:e2e --workers=1 passed 4/4 including authentication, shop approval, outage recovery and the WhatsApp lifecycle.
+- docker compose config -q, docker compose build, docker compose build web and docker compose up -d --no-build --wait passed. MongoDB temporarily reported unhealthy during the slow build and recovered. Verified all five services running, the latest web bundle and API readiness. A disposable mock mapping passed challenge verification, unsigned rejection (401) and two identical signed submissions (200) with one processed event, no plaintext body in the event and one audit record. Removed temporary fixture rows.
+- Live Meta verification pending. Graph calls used a simulated transport. Requires authorized HTTPS staging, app credentials, configuration ID, webhook configuration, permissions and applicable Meta approvals. No deployment or live sends. See [WhatsApp setup and manual checks](docs/whatsapp.md). Run docker compose up -d --no-build --wait then open My shops as an active shop owner, authorize a mock account, check, reconnect and disconnect. Wait for explicit approval for Checkpoint 5.
 
 ## 5. WhatsApp QR generation and customer CRM
 
-NOT_STARTED
+VERIFIED
 
-- [ ] Implement and verify WhatsApp QR generation and customer CRM after explicit approval.
+- [x] Add authenticated QR management, anonymous counted redirect, branded print and image downloads in apps/api and apps/web.
+- [x] Preserve Checkpoint 4 tracker edits. Extend webhook normalization, apps/worker and packages/database for scoped identity, interaction and consent records. Require MongoDB replica set, Redis and a connected active shop for acquisition.
+- [x] Verify unique QR, signed inbound, replay, missing phone, tenant isolation, search, filters, tags, deletion, safe CSV and Excel. Run regression and Docker checks and document manual steps.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+### Decisions and changes
+
+Inspected Git, instructions, tracker and existing modules. Added apps/api/src/modules/customers/{service,routes}.ts, apps/web/src/customers.{tsx,css}, apps/worker/src/customers.ts, packages/database/src/customers.ts, packages/config/src/vault.ts, tests/unit/customers.test.ts and docs/customers.md. Updated app registration, shops, WhatsApp routes and processing, shared configuration and database exports, Compose, API manifest, lockfile, test fixture, browser and integration tests, README and OpenAPI. Installed qrcode, @types/qrcode and exceljs via pnpm --filter @mb/api add.
+
+One active code per connected shop. Regeneration resets counts and invalidates old URLs. Redirect counts include repeat visits. A signed message creates or updates a scoped customer. A matching subscription message or STOP / UNSUBSCRIBE creates separate evidence. Processed inbound bodies are removed. Customer deletion removes local consent history. Owners manage QR, export and deletion. Staff with customers permission can view and tag. Lists paginate by 20, filtered exports allow 5,000 rows. No manual creation, imports or campaign execution.
+
+### Results on 29 December 2026
+
+- Local mock VERIFIED. pnpm lint, pnpm typecheck, pnpm build, git diff --check and docker compose config -q passed. Vite warned about host chunk size. pnpm test passed 22/22. pnpm exec vitest run tests/integration/whatsapp.test.ts passed. pnpm test:integration --no-file-parallelism passed 6/6 with MongoDB, Redis and BullMQ.
+- pnpm test:e2e --workers=1 initially passed 3/4. Diagnosed ExcelJS module loading failure in Playwright, changed to lazy CommonJS loading and added HTTP assertions. A retry during Docker packaging timed out. Final independent run passed 4/4 including PNG/SVG, print media, signed message, tags, CSV/XLSX and deletion.
+- docker compose build api worker and docker compose build web passed. The final docker compose build api after the Excel fix compiled successfully but Docker stopped during packaging. Ran docker desktop start and an incremental docker build --pull=false -t marketbridge-api:latest -f - apps/api/dist/modules/customers using the built API image and updated service.js. docker compose up -d --no-build --wait succeeded. All five services running. A disposable Node smoke test verified the served web bundle, authenticated QR generation, counted redirect without customer creation, replayed signed contact-only webhook, one customer and consent, and Excel readback with formula-like text preserved. Temporary records removed.
+- Live verification pending. Requires Meta approval, credentials, a connected real number and public HTTPS API_URL. No external sends, deployment, handset scan or physical printing. API and worker share the same persistent DATA_ENCRYPTION_KEY. For manual verification open My shops as a connected active owner, generate a code, download and preview print, then exercise CRM with the signed fixture in the [walkthrough](docs/customers.md). Wait for explicit Checkpoint 6 approval.
 
 ## 6. WhatsApp templates and marketing consent
 

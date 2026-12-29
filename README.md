@@ -2,6 +2,8 @@
 
 Connect. Engage. Grow.
 
+See [WhatsApp QR and customer management](docs/customers.md) for downloads, test messages and CRM access. Set the same persistent DATA_ENCRYPTION_KEY for API and worker before receiving customer messages.
+
 Active shop owners can [connect WhatsApp](docs/whatsapp.md) from My shops. Use mock mode for local testing.
 
 Use [My shops](http://localhost:5173/#/shops) after signing in. See [business management](docs/shops.md) for approval, staff invitations, support and admin access.

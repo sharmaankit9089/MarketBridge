@@ -144,7 +144,11 @@ export function shopService(db: Accounts, env: Settings) {
       permissions,
       canCampaign:
         permissions.includes("campaigns") && policy.permits(shop, "campaigns"),
-      steps: onboarding(shop),
+      steps: onboarding(
+        shop,
+        shop.integrationStatus === "connected" &&
+          !!(await db.qr.findOne({ shopId: shop._id })),
+      ),
       staff,
       support,
       notifications,

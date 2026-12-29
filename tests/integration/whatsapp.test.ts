@@ -183,6 +183,156 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
         action: "whatsapp.webhook.message",
       }),
     ).toBe(1);
+    const base = "/api/v1/shops/" + a.id,
+      crm = base + "/customers";
+    const get = (path: string, token = a.token) =>
+      client.get(path).auth(token, { type: "bearer" });
+    const write = (
+      path: string,
+      method: "post" | "delete" | "patch" = "post",
+      data = {},
+      token = a.token,
+    ) =>
+      client[method](path)
+        .auth(token, { type: "bearer" })
+        .set("Origin", env.APP_URL)
+        .set("X-MarketBridge", "1")
+        .send(data);
+    await get(crm, b.token).expect(403);
+    await write(base + "/qr", "post", {}, b.token).expect(403);
+    const generate = async () =>
+      (await write(base + "/qr").expect(200)).body.data;
+    const oldQr = await generate(),
+      qr = await generate();
+    expect(qr.url).not.toBe(oldQr.url);
+    expect(qr.png).toMatch(/^data:image\/png;base64,iVBOR/);
+    expect(Buffer.from(qr.svg.split(",")[1], "base64").toString()).toContain(
+      "<svg",
+    );
+    await client.get(new URL(oldQr.url).pathname).expect(404);
+    await client
+      .get(new URL(qr.url).pathname + "?next=https://example.org")
+      .expect(302)
+      .expect(
+        "Location",
+        "https://wa.me/" + qr.phone + "?text=" + encodeURIComponent(qr.message),
+      );
+    expect((await get(base + "/qr")).body.data.scans).toBe(1);
+    expect(await store.customers.countDocuments()).toBe(1);
+    expect(
+      (await store.customers.findOne({ shopId: a.id }))?.marketingConsent,
+    ).toBe(false);
+    const inbound = async (
+      account: typeof first,
+      text: string,
+      offset: number,
+      hidden = false,
+    ) => {
+      const sender = hidden
+        ? { from_user_id: "IN.123456789123456789" }
+        : { from: "919999999999" };
+      const message = {
+        ...(hidden ? {} : sender),
+        id: randomUUID(),
+        type: "text",
+        timestamp: String(Number(timestamp) + offset),
+        text: { body: text },
+      };
+      const value = {
+        metadata: { phone_number_id: account.phoneNumberId },
+        contacts: [
+          {
+            ...(hidden
+              ? { user_id: sender.from_user_id }
+              : { wa_id: sender.from }),
+            profile: { name: hidden ? "Hidden" : "=FORMULA" },
+          },
+        ],
+        messages: [message],
+      };
+      const raw = JSON.stringify({
+        object: payload.object,
+        entry: [
+          { id: account.wabaId, changes: [{ field: "messages", value }] },
+        ],
+      });
+      await signed(raw).expect(200);
+      await signed(raw).expect(200);
+    };
+    await inbound(first, qr.message, 1);
+    await inbound(second, "Hi", 2);
+    await inbound(first, "Hello", 3, true);
+    await vi.waitFor(
+      async () => expect(await store.customers.countDocuments()).toBe(3),
+      { timeout: 30000, interval: 400 },
+    );
+    await vi.waitFor(
+      async () =>
+        expect(await store.consents.countDocuments({ shopId: a.id })).toBe(1),
+      { timeout: 20000, interval: 500 },
+    );
+    const customer = (await store.customers.findOne({
+      shopId: a.id,
+      phone: "919999999999",
+    }))!;
+    expect(customer.marketingConsent).toBe(true);
+    expect(customer.interactions).toBe(2);
+    expect(
+      (await store.customers.findOne({ shopId: b.id }))?.marketingConsent,
+    ).toBe(false);
+    expect((await get(crm + "?q=hidden")).body.data.rows[0].phone).toBeNull();
+    const staffUser = (await store.shops.findOne({ _id: b.id }))!.ownerId;
+    const staffId = randomUUID();
+    await store.staff.insertOne({
+      _id: staffId,
+      shopId: a.id,
+      userId: staffUser,
+      email: "staff@example.org",
+      status: "active",
+      permissions: ["customers"],
+    });
+    await get(crm, b.token).expect(200);
+    await get(crm + "?format=csv", b.token).expect(403);
+    await write(crm + "/" + customer._id, "delete", {}, b.token).expect(403);
+    await store.staff.updateOne(
+      { _id: staffId, shopId: a.id },
+      { $set: { permissions: [] } },
+    );
+    await get(crm, b.token).expect(403);
+    await write(crm + "/" + customer._id, "patch", {
+      tags: ["VIP", "VIP"],
+    }).expect(200);
+    expect(
+      (await get(crm + "?tag=VIP&consentStatus=subscribed&q=99999")).body.data
+        .total,
+    ).toBe(1);
+    expect((await get(crm + "?page=2")).body.data.rows).toHaveLength(0);
+    await get(crm + "?format=csv", b.token).expect(403);
+    const download = async (format: string) =>
+      Buffer.from(
+        (await get(crm + "?format=" + format).expect(200)).body.data.content,
+        "base64",
+      );
+    expect((await download("csv")).toString()).toContain("'=FORMULA");
+    expect((await download("xlsx")).subarray(0, 2).toString()).toBe("PK");
+    await inbound(first, "STOP", 4);
+    await vi.waitFor(
+      async () =>
+        expect(
+          (await get(crm + "?consentStatus=opted_out")).body.data.total,
+        ).toBe(1),
+      { timeout: 20000, interval: 500 },
+    );
+    expect(await store.consents.countDocuments({ shopId: a.id })).toBe(2);
+    await write(
+      "/api/v1/shops/" + b.id + "/customers/" + customer._id,
+      "delete",
+      {},
+      b.token,
+    ).expect(404);
+    await write(crm + "/" + customer._id, "delete").expect(200);
+    expect(await store.consents.countDocuments({ shopId: a.id })).toBe(0);
+    expect(await store.customers.countDocuments({ shopId: b.id })).toBe(1);
     const revoke = {
       object: payload.object,
       entry: [

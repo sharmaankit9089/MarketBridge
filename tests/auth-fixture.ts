@@ -26,6 +26,7 @@ export async function fixture(provider?: EmailProvider, budget = 300) {
   const db = await connect(env, true);
   const folder = await mkdtemp(join(tmpdir(), "mb-test-"));
   const store = accounts(db.mongo);
+  await store.initCustomers();
   const auth = authService(store, env);
   const closeWorker = await startMail(
     db,

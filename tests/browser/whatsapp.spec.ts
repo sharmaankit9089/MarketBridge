@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { fixture } from "../auth-fixture.js";
 test("active owner authorizes, checks, reconnects and disconnects a mock account", async ({
@@ -7,6 +7,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
 }) => {
   test.setTimeout(120000);
   const f = await fixture();
+  const stop = await f.webhooks();
   const server = f.app.listen(0, "127.0.0.1");
   try {
     await once(server, "listening");
@@ -58,6 +59,95 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await expect(
       page.getByText("Mock mode · connected", { exact: true }),
     ).toBeVisible();
+    await click("Generate QR code");
+    const preview = page.getByRole("img", { name: "WhatsApp QR preview" });
+    await expect(preview).toBeVisible();
+    for (const format of ["PNG", "SVG"]) {
+      const pending = page.waitForEvent("download");
+      await page.getByText("Download " + format).click();
+      expect((await pending).suggestedFilename()).toBe(
+        "whatsapp." + format.toLowerCase(),
+      );
+    }
+    await page.emulateMedia({ media: "print" });
+    await expect(preview).toBeVisible();
+    await expect(page.getByText("Refresh customers")).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+    const account = (await f.store.whatsapp.findOne({}))!;
+    const qr = (await f.store.qr.findOne({ shopId: account.shopId }))!;
+    const body = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: account.wabaId,
+          changes: [
+            {
+              field: "messages",
+              value: {
+                metadata: { phone_number_id: account.phoneNumberId },
+                contacts: [
+                  { wa_id: "919123456789", profile: { name: "Asha" } },
+                ],
+                messages: [
+                  {
+                    from: "919123456789",
+                    timestamp: String(Math.floor(Date.now() / 1000)),
+                    id: randomUUID(),
+                    type: "text",
+                    text: { body: qr.message },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const response = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/v1/webhooks/whatsapp",
+      {
+        method: "POST",
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hub-Signature-256":
+            "sha256=" +
+            createHmac("sha256", f.env.META_APP_SECRET)
+              .update(body)
+              .digest("hex"),
+        },
+      },
+    );
+    expect(response.status).toBe(200);
+    await expect
+      .poll(
+        () => f.store.customers.countDocuments({ shopId: account.shopId }),
+        { timeout: 20000 },
+      )
+      .toBe(1);
+    await click("Refresh customers");
+    await click("Asha");
+    await page.getByLabel("Tags, separated by commas").fill("Regular");
+    await click("Save tags");
+    await expect(page.getByRole("cell", { name: "Regular" })).toBeVisible();
+    for (const format of ["CSV", "Excel"]) {
+      const responsePromise = page.waitForResponse(
+        (response) =>
+          response.request().method() === "GET" &&
+          response.url().includes("format="),
+      );
+      const pending = page
+        .waitForEvent("download", { timeout: 25000 })
+        .catch(() => null);
+      await click("Export " + format);
+      expect((await responsePromise).status(), format).toBe(200);
+      expect((await pending)?.suggestedFilename()).toBe(
+        format === "CSV" ? "customers.csv" : "customers.xlsx",
+      );
+    }
+    page.once("dialog", (dialog) => dialog.accept());
+    await click("Delete customer");
+    await expect(page.getByText(/No customers yet/)).toBeVisible();
     await click("Check connection");
     await click("Reconnect WhatsApp");
     await click("Authorize mock account");
@@ -68,6 +158,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     ).toBeVisible();
   } finally {
     server.close();
+    await stop();
     await f.close();
   }
 });

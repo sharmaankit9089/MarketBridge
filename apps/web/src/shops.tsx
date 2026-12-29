@@ -11,6 +11,7 @@ import {
   type Workspace,
 } from "@mb/shared";
 import { currentUser, shopRequest } from "./auth.js";
+import { CustomerPanel, QrPanel } from "./customers.js";
 import { WhatsApp } from "./whatsapp.js";
 import "./shops.css";
 
@@ -167,8 +168,15 @@ function Details({ data, act }: { data: Workspace; act: Action }) {
   const [connected, setConnected] = useState(
     shop.integrationStatus === "connected",
   );
+  const [hasQr, setHasQr] = useState(
+    data.steps.some((step) => step.name === "QR code" && step.done),
+  );
   const steps = data.steps.map((step) =>
-    step.name === "WhatsApp connection" ? { ...step, done: connected } : step,
+    step.name === "QR code"
+      ? { ...step, done: connected && hasQr }
+      : step.name === "WhatsApp connection"
+        ? { ...step, done: connected }
+        : step,
   );
   const path = "/" + shop._id,
     admin = role === "SUPER_ADMIN",
@@ -238,6 +246,18 @@ function Details({ data, act }: { data: Workspace; act: Action }) {
       {owner && shop.status === "active" && (
         <WhatsApp key={shop._id} shopId={shop._id} onStatus={setConnected} />
       )}
+      {owner && shop.status === "active" && connected && (
+        <QrPanel
+          shopId={shop._id}
+          name={shop.name}
+          logo={shop.logo}
+          onReady={setHasQr}
+        />
+      )}
+      {shop.status === "active" &&
+        (owner || (!admin && data.permissions.includes("customers"))) && (
+          <CustomerPanel shopId={shop._id} owner={owner} />
+        )}
       {owner && shop.status === "active" && <Team data={data} act={act} />}
       {(owner || admin) && (
         <section>

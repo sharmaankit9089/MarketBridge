@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+export { vault } from "./vault.js";
 const localKey = () => randomBytes(32).toString("hex");
 
 import { z } from "zod";
@@ -18,6 +19,10 @@ const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  API_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((v) => new URL(v).origin === v)
+    .default("http://localhost:5000"),
   APP_URL: z
     .url({ protocol: /^https?$/ })
     .refine((v) => new URL(v).origin === v)

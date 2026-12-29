@@ -156,6 +156,7 @@ export function connections(
         ? await db.whatsapp.findOneAndDelete(match, { session })
         : await db.whatsapp.findOneAndReplace(match, row, { session });
       if (!result) throw busy();
+      if (remove) await db.qr.deleteOne({ shopId: row.shopId }, { session });
       if (remove)
         await db.signups.deleteMany({ shopId: row.shopId }, { session });
       await db.record(
