@@ -115,11 +115,24 @@ One active code per connected shop. Regeneration resets counts and invalidates o
 
 ## 6. WhatsApp templates and marketing consent
 
-NOT_STARTED
+VERIFIED
 
-- [ ] Implement and verify WhatsApp templates and marketing consent after explicit approval.
+- [x] Extend database models and worker for tenant-bound versioned consent history, one-time interactive prompts, opt-out, re-subscription and service window checks.
+- [x] Extend provider, API, configuration and web UI for WABA sync, drafts, languages, examples, media, buttons, submission, previews and approved marketing selection.
+- [x] Verify mock transitions, eligibility, permissions, isolation, regression, browser, builds and MongoDB/Redis worker behavior. Record rate and billing settings. Live work requires separate authorization, credentials and Meta approval.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+### Implementation and scope
+
+Reviewed Git, instructions, previous checkpoints and existing code before implementation. Shared the server provider through packages/whatsapp with a new policy module. Added database and shared template modules, API modules/templates, worker replies.ts, web templates.tsx, tests/unit/templates.test.ts and docs/templates.md. Updated customer storage, API, worker, shop and customer views, config, .env.example, workspace manifests and lockfile, Dockerfiles, Compose, README, OpenAPI and WhatsApp integration/browser tests. Ran pnpm install --offline for workspace links. No additional third-party dependency.
+
+Selected templates must belong to the current WABA and have a supported, approved marketing status synced within 24 hours. Mock submission stays pending. Media uses provider handles and previews indicate attachment type. Consent decisions include evidence, STOP, one-time prompt context and explicit re-subscription. A separate 24-hour inbound window controls service replies. Policy estimates are configurable and unknown by default. No campaign path or real send was enabled.
+
+### Verification on 29 December 2026
+
+- Local mock VERIFIED. pnpm lint, pnpm typecheck, pnpm exec tsc --noEmit, pnpm build, git diff --check and docker compose config -q passed. Vite warned about the host JS chunk exceeding 500 kB. pnpm exec vitest run tests/unit --no-file-parallelism passed 24/24.
+- Initial integration and browser startup checks failed with MongoDB connection timeouts. Docker returned 502. Restarted Docker Desktop, recreated the local Mongo container with its named volume, capped WiredTiger cache at 256 MB and reduced health probe frequency. pnpm exec vitest run tests/integration --no-file-parallelism passed 6/6. pnpm test:e2e --workers=1 passed 4/4. Verified signed Yes and No, replay, no repeated prompt after decline, STOP, resubscription, templates, previews, isolation, selection and previous flows.
+- Built incremental local images using docker build --pull=false against existing images and compiled output. Clean Dockerfile builds remain unverified. After another probe timeout the application database readiness check passed. The final docker compose up -d --no-build --wait reported all five services healthy. A temporary mock shop verified served UI, signup, sync, approval rejection, interactive opt-in, withdrawal and history in the running containers. Test database records removed. Automatic approval review blocked recursive cleanup of the temporary compiled Docker context under %TEMP%/mb-c6-4298e8e7-da35-4b12-b28c-e33f790d1780.
+- Manual checks and rate settings are in [templates and consent](docs/templates.md). Open a connected active shop, sync, select weekend_offers, preview a new draft, submit and inspect pending status and CRM consent history. Live verification pending authorized HTTPS staging, Meta credentials, permissions, media handles, real approvals and billing settings. No push, deployment or live traffic. Await approval for Checkpoint 7.
 
 ## 7. WhatsApp bulk broadcasting and campaign engine
 

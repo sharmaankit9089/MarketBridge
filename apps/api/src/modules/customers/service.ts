@@ -132,7 +132,15 @@ export function crm(db: Accounts, env: Settings) {
     };
     const total = await db.customers.countDocuments(filter);
     const rows = await db.customers
-      .find(filter, { projection: { identities: 0, shopId: 0 } })
+      .find(filter, {
+        projection: {
+          identities: 0,
+          shopId: 0,
+          reply: 0,
+          consentWaba: 0,
+          inboundConnection: 0,
+        },
+      })
       .sort({ lastInteractionAt: -1, _id: 1 })
       .skip(format ? 0 : (page - 1) * 20)
       .limit(format ? 5001 : 20)
@@ -224,5 +232,28 @@ export function crm(db: Accounts, env: Settings) {
     });
     return { id: _id };
   }
-  return { access, qr, scan, list, edit };
+  async function history(shopId: string, customerId: string) {
+    const customer = await db.customers.findOne({ shopId, _id: customerId });
+    if (!customer) throw missing();
+    const account = await db.whatsapp.findOne({ shopId, status: "connected" });
+    const events = await db.consents
+      .find(
+        { shopId, customerId },
+        { projection: { _id: 0, shopId: 0, wabaId: 0, customerId: 0 } },
+      )
+      .sort({ at: -1, recordedAt: -1 })
+      .limit(100)
+      .toArray();
+    return {
+      events,
+      reply: customer.reply?.state,
+      windowEnds:
+        account &&
+        customer.inboundConnection === account._id &&
+        customer.lastInboundAt
+          ? new Date(+customer.lastInboundAt + 86400000)
+          : null,
+    };
+  }
+  return { access, qr, scan, list, edit, history };
 }

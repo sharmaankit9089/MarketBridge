@@ -1,0 +1,15 @@
+{
+  "name": "@mb/whatsapp",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mb/config": "workspace:*",
+    "@mb/database": "workspace:*",
+    "zod": "^4.2.0"
+  }
+}

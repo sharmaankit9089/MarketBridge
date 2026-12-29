@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { serviceOpen } from "@mb/whatsapp";
 import { vault } from "@mb/config";
 import type {
   Accounts,
@@ -18,17 +19,20 @@ export async function acquire(
   event: WhatsAppEvent,
   shopId: string,
   key: string,
+  wabaId: string,
 ) {
-  if (
-    !event.encryptedPayload ||
-    !(await db.shops.findOne({ _id: shopId, status: "active" }, { session }))
-  )
-    return;
+  const shop = await db.shops.findOne(
+    { _id: shopId, status: "active" },
+    { session },
+  );
+  if (!event.encryptedPayload || !shop) return;
   const m: {
     type: string;
     from?: string;
     from_user_id?: string;
     contact?: { user_id?: string; wa_id?: string; profile?: { name?: string } };
+    interactive?: { button_reply?: { id?: string } };
+    context?: { id?: string };
     text?: { body?: string };
     system?: {
       type: string;
@@ -89,9 +93,29 @@ export async function acquire(
     m.type === "text" && typeof m.text?.body === "string"
       ? m.text.body.trim()
       : "";
-  const optIn = !!qr && text === qr.message,
-    stop = /^(stop|unsubscribe)$/i.test(text);
-  const source = optIn ? "qr" : "whatsapp";
+  const qrMatch = !!qr && text === qr.message;
+  const source = qrMatch ? "qr" : "whatsapp";
+  const prompt = prior?.reply;
+  const button =
+    m.type === "interactive" &&
+    prompt?.kind === "prompt" &&
+    prompt.state === "sent" &&
+    prior?.inboundConnection === event.connectionId &&
+    m.context?.id === prompt.providerId &&
+    prompt.providerId
+      ? m.interactive?.button_reply?.id
+      : undefined;
+  const accepted = !!button && button === "yes." + prompt?.id;
+  const declined = !!button && button === "no." + prompt?.id;
+  const optIn =
+    qrMatch ||
+    accepted ||
+    /^(subscribe|start offers|subscribe to (?:whatsapp )?offers)$/i.test(text);
+  const stop =
+    declined ||
+    /^(stop|unsubscribe|stop all|stop offers|opt out|no thanks|no, thanks)[.!]?$/i.test(
+      text,
+    );
   const customer: Customer = prior ?? {
     _id: randomUUID(),
     shopId,
@@ -131,6 +155,31 @@ export async function acquire(
   if (at > customer.lastInteractionAt) customer.lastInteractionAt = at;
   customer.updatedAt = now;
   customer.interactions++;
+  if (!change && (!customer.lastInboundAt || at >= customer.lastInboundAt)) {
+    customer.lastInboundAt = at;
+    customer.inboundConnection = event.connectionId!;
+  }
+  if (
+    !change &&
+    !optIn &&
+    !stop &&
+    customer.consentStatus === "unknown" &&
+    !customer.reply &&
+    serviceOpen(at, now) &&
+    m.type === "text" &&
+    text
+  ) {
+    customer.reply = {
+      id: randomUUID(),
+      kind: "prompt",
+      state: "pending",
+      body:
+        "Would you like to receive offers and updates from " +
+        shop.name +
+        " on WhatsApp? Reply STOP anytime to unsubscribe.",
+      createdAt: now,
+    };
+  }
   if (optIn || stop) {
     const status = stop ? "opted_out" : "subscribed";
     if (
@@ -140,7 +189,22 @@ export async function acquire(
     ) {
       customer.consentAt = at;
       customer.marketingConsent = !stop;
+      const changed =
+        customer.consentStatus !== status || customer.consentWaba !== wabaId;
       customer.consentStatus = status;
+      customer.consentWaba = wabaId;
+      if (stop) delete customer.reply;
+      else if (changed && serviceOpen(at, now))
+        customer.reply = {
+          id: randomUUID(),
+          kind: "confirmation",
+          state: "pending",
+          body:
+            "Thank you for subscribing to " +
+            shop.name +
+            " offers and updates. Reply STOP anytime to unsubscribe.",
+          createdAt: now,
+        };
     }
     await db.consents.insertOne(
       {
@@ -148,10 +212,13 @@ export async function acquire(
         shopId,
         customerId: customer._id,
         status,
-        source,
+        source: qrMatch ? "qr" : button ? "button" : "keyword",
+        wabaId,
+        recordedAt: now,
         at,
-        wording: text,
-        version: 1,
+        wording: accepted ? "Yes, subscribe" : declined ? "No, thanks" : text,
+        ...(button ? { prompt: prompt!.body } : {}),
+        version: 2,
       },
       { session },
     );

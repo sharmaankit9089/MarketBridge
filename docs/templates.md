@@ -1,0 +1,26 @@
+# WhatsApp templates and marketing consent
+
+## Local verification
+
+Use Node 22 and pnpm 12.4.2. Run `pnpm install --frozen-lockfile` and, only when .env is absent, `pnpm secrets`. Keep WHATSAPP_PROVIDER_MODE=mock. API and worker must use the same persistent DATA_ENCRYPTION_KEY. Start with `docker compose up -d --build --wait`. Sign in as an active [shop owner](shops.md) and [connect a mock number](whatsapp.md).
+
+1. In My shops, open WhatsApp templates and choose Sync templates. Select weekend_offers and check the example name in the preview. Paused and rejected items have no selection action.
+2. Choose New template. Enter a lowercase name such as festival_offer and select a language. Try `Hello {{1}}, our {{2}} sale starts today!` with examples `Priya | winter`. Add a footer and up to three quick replies separated by |. For image, video or document headers supply a Meta sample upload handle. Use a fictitious handle only in mock mode. The preview shows the attachment type. There is no local file upload.
+3. Save the draft, then Submit for approval. The simulated submission remains PENDING. Creating a draft does not confer approval. The mock catalog supplies separate approved, paused and rejected fixtures.
+4. Open a customer in [Customers](customers.md) for the service window and the latest 100 decisions. Run `pnpm build`, `pnpm test:integration --no-file-parallelism` and `pnpm test:e2e --workers=1` for signed webhook fixtures, permission checks and browser verification. Test data uses isolated databases.
+
+## Consent and service replies
+
+An ordinary incoming greeting does not grant marketing permission. An unknown customer sending a text inside the window can receive one interactive question naming the shop and explaining how to stop. The reply must match the stored customer, connection, prompt ID and provider message context. A bare yes is insufficient. The exact prepared QR message or an explicit SUBSCRIBE, START OFFERS or SUBSCRIBE TO OFFERS also records a subscription. No thanks, STOP, STOP ALL, STOP OFFERS, OPT OUT or UNSUBSCRIBE withdraws it. A fresh affirmative action can subscribe again. Older events cannot override newer decisions. Withdrawal wins timestamp ties.
+
+Evidence includes shop, customer, WABA for new decisions, event identifier, source, wording, wording version, message time and recording time. Interactive decisions also store the original question. Old evidence remains until local customer deletion. Existing subscribers without WABA-bound evidence need fresh consent for the marketing policy. No manual consent override exists. The worker reserves each reply before calling the provider. It avoids automatic repeats after uncertain delivery. Investigate failed or interrupted sending states manually.
+
+A customer message opens or resets a 24-hour service window. System changes and delivery receipts do not extend it. Free-form service replies and interactive prompts are limited to this window. Outside the window business initiation requires the appropriate approved template. Marketing additionally requires current consent for the same shop and WABA, even inside an open window. No campaign execution or bulk sending is included. See [WhatsApp pricing and service windows](https://business.whatsapp.com/products/platform-pricing), [interactive messages](https://developers.facebook.com/docs/whatsapp/guides/interactive-messages) and the [WhatsApp business messaging policy](https://business.whatsapp.com/policy).
+
+## Approval, pricing and configuration
+
+Template access requires active membership and owner or templates permission. Consent history requires owner or customers permission. Sync follows provider cursors for the connected WABA. A successful full live sync marks absent provider rows unavailable. Sync before selection. Only supported APPROVED marketing templates refreshed within 24 hours qualify. This freshness limit is a MarketBridge safeguard. Recheck provider state and consent immediately before any future marketing delivery. Review [Meta template fields and statuses](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/). Unsupported categories or components can appear in the library without becoming selectable. After an uncertain submission, check Meta and sync before taking further action.
+
+- WA_CONSENT_PER_MINUTE limits consent replies per shop per UTC minute, default 30. This application limit cannot raise provider limits.
+- WA_COST_CURRENCY defaults to INR. WA_SERVICE_UNIT_COST and WA_MARKETING_UNIT_COST are optional nonnegative per-message estimates. Empty means unknown. Use your applicable market, category, rate card, provider fees and contract. These values do not charge customers. Meta prices by category and market, with exceptions such as eligible utility messages inside the service window. A service window does not make all messages free.
+- WA_LIVE_CONSENT_REPLIES and WA_LIVE_TEMPLATE_SUBMISSION default to false. Leave disabled until specifically authorized for staging with a verified business, applicable permissions, HTTPS webhooks, Graph version and credentials as documented in the [connection guide](whatsapp.md). Never place provider keys in Vite. No live approval, pricing or delivery is verified by the mock suite.

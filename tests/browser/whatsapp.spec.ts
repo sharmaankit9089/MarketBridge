@@ -5,7 +5,7 @@ import { fixture } from "../auth-fixture.js";
 test("active owner authorizes, checks, reconnects and disconnects a mock account", async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const f = await fixture();
   const stop = await f.webhooks();
   const server = f.app.listen(0, "127.0.0.1");
@@ -58,6 +58,24 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await click("Authorize mock account");
     await expect(
       page.getByText("Mock mode · connected", { exact: true }),
+    ).toBeVisible();
+    await click("Sync templates");
+    await expect(
+      page.getByText("MARKETING · APPROVED", { exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    await click("Select for marketing");
+    await expect(
+      page.getByRole("button", { name: "Selected for marketing" }),
+    ).toBeVisible();
+    await click("New template");
+    await page.getByLabel("Template name").fill("new_offer");
+    await page.getByLabel("Message body").fill("Hello {{1}}, visit us today!");
+    await page.getByLabel(/Variable examples/).fill("Priya");
+    await expect(page.getByText("Hello Priya, visit us today!")).toBeVisible();
+    await click("Save draft");
+    await click("Submit for approval");
+    await expect(
+      page.getByText("MARKETING · PENDING", { exact: true }),
     ).toBeVisible();
     await click("Generate QR code");
     const preview = page.getByRole("img", { name: "WhatsApp QR preview" });
@@ -127,6 +145,8 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
       .toBe(1);
     await click("Refresh customers");
     await click("Asha");
+    await expect(page.getByText("Marketing consent history")).toBeVisible();
+    await expect(page.getByText(/qr · v2/)).toBeVisible();
     await page.getByLabel("Tags, separated by commas").fill("Regular");
     await click("Save tags");
     await expect(page.getByRole("cell", { name: "Regular" })).toBeVisible();

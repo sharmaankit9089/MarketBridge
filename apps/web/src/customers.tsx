@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { QrCode, UsersRound } from "lucide-react";
+import { ConsentHistory } from "./templates.js";
 import { shopRequest } from "./auth.js";
 import "./customers.css";
 const qrSchema = z.object({
@@ -368,6 +369,7 @@ export function CustomerPanel({
                 <h3 className="font-bold">
                   {current.name || "Unnamed profile"}
                 </h3>
+                <ConsentHistory path={path + "/" + current._id} />
                 <p>WhatsApp ID · {current.whatsappUserId}</p>
                 <p>Phone · {current.phone ?? "Unavailable"}</p>
                 <p>

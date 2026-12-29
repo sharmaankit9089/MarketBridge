@@ -97,7 +97,7 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       .get(hook)
       .query({ ...query, "hub.verify_token": "invalid" })
       .expect(403);
-    const timestamp = String(Math.floor(Date.now() / 1000));
+    const timestamp = String(Math.floor(Date.now() / 1000) - 100);
     const metadata = { phone_number_id: first.phoneNumberId };
     const payload = {
       object: "whatsapp_business_account",
@@ -200,6 +200,52 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
         .send(data);
     await get(crm, b.token).expect(403);
     await write(base + "/qr", "post", {}, b.token).expect(403);
+    const library = base + "/templates";
+    const sample = {
+      name: "fresh_offer",
+      language: "en_US",
+      body: "Hello {{1}}, your offer awaits!",
+      examples: ["Asha"],
+      footer: "Reply STOP",
+      buttons: ["More"],
+      header: "IMAGE",
+      mediaHandle: "4:mock",
+    };
+    await get(library, b.token).expect(403);
+    await write(library + "/draft", "post", {
+      ...sample,
+      status: "APPROVED",
+    }).expect(400);
+    const created = (
+      await write(library + "/draft", "post", sample).expect(200)
+    ).body.data.rows[0];
+    expect(created.status).toBe("DRAFT");
+    const selection = (id: string) =>
+      write(library + "/select", "post", { id });
+    await selection(created._id).expect(409);
+    await write(library + "/submit", "post", { id: created._id }).expect(200);
+    await selection(created._id).expect(409);
+    await write(library + "/submit", "post", { id: created._id }).expect(409);
+    const synced = (await write(library + "/sync").expect(200)).body.data;
+    expect(synced.rows).toHaveLength(4);
+    const approved = (await store.templates.findOne({
+      shopId: a.id,
+      status: "APPROVED",
+    }))!;
+    await selection(
+      (await store.templates.findOne({ shopId: a.id, status: "PAUSED" }))!._id,
+    ).expect(409);
+    await selection(approved._id).expect(200);
+    await write(
+      "/api/v1/shops/" + b.id + "/templates/select",
+      "post",
+      { id: approved._id },
+      b.token,
+    ).expect(409);
+    expect(
+      (await get("/api/v1/shops/" + b.id + "/templates", b.token)).body.data
+        .rows,
+    ).toHaveLength(0);
     const generate = async () =>
       (await write(base + "/qr").expect(200)).body.data;
     const oldQr = await generate(),
@@ -324,6 +370,70 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       { timeout: 20000, interval: 500 },
     );
     expect(await store.consents.countDocuments({ shopId: a.id })).toBe(2);
+    await inbound(first, "SUBSCRIBE", 5);
+    const wait = async (fn: () => Promise<boolean>) =>
+      vi.waitFor(async () => expect(await fn()).toBe(true), {
+        timeout: 30000,
+        interval: 400,
+      });
+    await wait(
+      async () => (await store.consents.countDocuments({ shopId: a.id })) === 3,
+    );
+    const history = (await get(crm + "/" + customer._id).expect(200)).body.data;
+    expect(history.events.map((e: { status: string }) => e.status)).toEqual([
+      "subscribed",
+      "opted_out",
+      "subscribed",
+    ]);
+    await get(crm + "/" + customer._id, b.token).expect(403);
+    const peer = { shopId: b.id, phone: "919999999999" };
+    await wait(
+      async () =>
+        !!(await store.customers.findOne({ ...peer, "reply.state": "sent" })),
+    );
+    const prompt = (await store.customers.findOne(peer))!.reply!;
+    expect(prompt.kind).toBe("prompt");
+    async function answer(choice: string, offset: number) {
+      const msg = {
+        id: randomUUID(),
+        timestamp: String(Number(timestamp) + offset),
+        type: "interactive",
+        context: { id: prompt.providerId },
+        from: peer.phone,
+        interactive: { button_reply: { id: choice + "." + prompt.id } },
+      };
+      const value = {
+        metadata: { phone_number_id: second.phoneNumberId },
+        messages: [msg],
+      };
+      await signed(
+        JSON.stringify({
+          object: payload.object,
+          entry: [
+            { id: second.wabaId, changes: [{ field: "messages", value }] },
+          ],
+        }),
+      ).expect(200);
+    }
+    await answer("no", 6);
+    await wait(
+      async () =>
+        !!(await store.customers.findOne({
+          ...peer,
+          consentStatus: "opted_out",
+        })),
+    );
+    await inbound(second, "Hi", 7);
+    await answer("yes", 8);
+    await wait(
+      async () =>
+        !!(await store.customers.findOne({ ...peer, interactions: 4 })),
+    );
+    expect((await store.customers.findOne(peer))!.reply).toBeUndefined();
+    expect((await store.customers.findOne(peer))!.marketingConsent).toBe(false);
+    expect(
+      await store.consents.countDocuments({ shopId: b.id, source: "button" }),
+    ).toBe(1);
     await write(
       "/api/v1/shops/" + b.id + "/customers/" + customer._id,
       "delete",
@@ -333,6 +443,43 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
     await write(crm + "/" + customer._id, "delete").expect(200);
     expect(await store.consents.countDocuments({ shopId: a.id })).toBe(0);
     expect(await store.customers.countDocuments({ shopId: b.id })).toBe(1);
+    const privateId = "IN.123456789123456789";
+    const hidden = { shopId: a.id, whatsappUserId: privateId };
+    await wait(
+      async () =>
+        !!(await store.customers.findOne({ ...hidden, "reply.state": "sent" })),
+    );
+    const question = (await store.customers.findOne(hidden))!.reply!;
+    const positive = {
+      id: randomUUID(),
+      timestamp: String(Number(timestamp) + 9),
+      type: "interactive",
+      context: { id: question.providerId },
+      from_user_id: privateId,
+      interactive: { button_reply: { id: "yes." + question.id } },
+    };
+    const change = {
+      field: "messages",
+      value: { metadata, messages: [positive] },
+    };
+    const affirmative = JSON.stringify({
+      object: payload.object,
+      entry: [{ id: first.wabaId, changes: [change] }],
+    });
+    await signed(affirmative).expect(200);
+    await signed(affirmative).expect(200);
+    await wait(
+      async () =>
+        !!(await store.customers.findOne({
+          ...hidden,
+          marketingConsent: true,
+          "reply.kind": "confirmation",
+          "reply.state": "sent",
+        })),
+    );
+    expect(
+      await store.consents.countDocuments({ shopId: a.id, source: "button" }),
+    ).toBe(1);
     const revoke = {
       object: payload.object,
       entry: [
@@ -373,4 +520,4 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
     await stop?.();
     await f.close();
   }
-}, 120000);
+}, 180000);

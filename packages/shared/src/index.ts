@@ -13,3 +13,4 @@ export const errorSchema = z.object({
   }),
 });
 export * from "./shops.js";
+export * from "./templates.js";

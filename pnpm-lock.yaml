@@ -223,6 +223,9 @@ importers:
       '@mb/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@mb/whatsapp':
+        specifier: workspace:*
+        version: link:../../packages/whatsapp
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -312,6 +315,9 @@ importers:
       '@mb/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@mb/whatsapp':
+        specifier: workspace:*
+        version: link:../../packages/whatsapp
       bullmq:
         specifier: ^5.65.0
         version: 5.81.6(supports-color@7.2.0)
@@ -345,6 +351,18 @@ importers:
 
   packages/shared:
     dependencies:
+      zod:
+        specifier: ^4.2.0
+        version: 4.6.7
+
+  packages/whatsapp:
+    dependencies:
+      '@mb/config':
+        specifier: workspace:*
+        version: link:../config
+      '@mb/database':
+        specifier: workspace:*
+        version: link:../database
       zod:
         specifier: ^4.2.0
         version: 4.6.7

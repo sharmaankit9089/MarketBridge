@@ -4,6 +4,10 @@ x-runtime: &runtime
     dockerfile: infrastructure/docker/server.Dockerfile
   environment: &common-env
     NODE_ENV: development
+    WA_CONSENT_PER_MINUTE: ${WA_CONSENT_PER_MINUTE:-30}
+    WA_COST_CURRENCY: ${WA_COST_CURRENCY:-INR}
+    WA_SERVICE_UNIT_COST: ${WA_SERVICE_UNIT_COST:-}
+    WA_MARKETING_UNIT_COST: ${WA_MARKETING_UNIT_COST:-}
     JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
     JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-}
     EMAIL_PROVIDER_MODE: ${EMAIL_PROVIDER_MODE:-mock}
@@ -21,7 +25,15 @@ x-runtime: &runtime
 services:
   mongo:
     image: mongo:8.0
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    command:
+      [
+        "mongod",
+        "--replSet",
+        "rs0",
+        "--bind_ip_all",
+        "--wiredTigerCacheSizeGB",
+        "0.25",
+      ]
     ports: ["127.0.0.1:27017:27017"]
     volumes: ["mongo-data:/data/db"]
     healthcheck:
@@ -31,9 +43,11 @@ services:
         - --quiet
         - --eval
         - "try { rs.status() } catch(e) { if(e.code !== 94) throw e; rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}) }; quit(db.hello().isWritablePrimary ? 0 : 1)"
-      interval: 5s
-      timeout: 10s
-      retries: 24
+      start_period: 45s
+      start_interval: 10s
+      interval: 60s
+      timeout: 30s
+      retries: 4
   redis:
     image: redis:7-alpine
     command:
@@ -57,6 +71,7 @@ services:
       SHOP_APPROVAL_REQUIRED: ${SHOP_APPROVAL_REQUIRED:-true}
       WHATSAPP_PROVIDER_MODE: ${WHATSAPP_PROVIDER_MODE:-mock}
       API_URL: ${API_URL:-http://localhost:5000}
+      WA_LIVE_TEMPLATE_SUBMISSION: ${WA_LIVE_TEMPLATE_SUBMISSION:-false}
       APP_URL: ${APP_URL:-http://localhost:5173}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
@@ -86,6 +101,8 @@ services:
     environment:
       <<: *common-env
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      WA_LIVE_CONSENT_REPLIES: ${WA_LIVE_CONSENT_REPLIES:-false}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
       WHATSAPP_WORKER_CONCURRENCY: ${WHATSAPP_WORKER_CONCURRENCY:-5}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
     command: ["node", "apps/worker/dist/index.js"]

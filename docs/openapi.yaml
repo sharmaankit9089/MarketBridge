@@ -5,6 +5,81 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /shops/{id}/templates:
+    get:
+      summary: Read the connected shop's template library and marketing selection
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          { description: Template rows with provider status and eligibility }
+  /shops/{id}/templates/{action}:
+    post:
+      summary: Sync the catalog, save a draft, submit for review or select a marketing template
+      security: [{ bearer: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: path,
+            name: action,
+            required: true,
+            schema: { type: string, enum: [sync, draft, submit, select] },
+          }
+        - {
+            in: header,
+            name: X-MarketBridge,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { type: object, maxProperties: 0 }
+                - type: object
+                  required: [id]
+                  properties:
+                    id: { type: string, format: uuid }
+                - type: object
+                  required:
+                    [
+                      name,
+                      language,
+                      body,
+                      examples,
+                      footer,
+                      header,
+                      mediaHandle,
+                      buttons,
+                    ]
+                  properties:
+                    name: { type: string }
+                    language: { type: string }
+                    body: { type: string, maxLength: 1024 }
+                    examples: { type: array, items: { type: string } }
+                    footer: { type: string, maxLength: 60 }
+                    header:
+                      { type: string, enum: [NONE, IMAGE, VIDEO, DOCUMENT] }
+                    mediaHandle: { type: string }
+                    buttons:
+                      { type: array, maxItems: 3, items: { type: string } }
+      responses:
+        "200": { description: Refreshed library }
+        "403": { description: Access denied }
+        "409": { description: Template or connection unavailable }
   /q/{code}:
     get:
       summary: Count an anonymous request and redirect to the connected WhatsApp number
@@ -71,6 +146,11 @@ paths:
             description: Customer page or base64 file content in success envelope,
           }
   /shops/{id}/customers/{customerId}:
+    get:
+      summary: Read the latest 100 consent decisions and service window
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: Consent evidence, reply state and window end }
     parameters:
       - {
           in: path,

@@ -1,3 +1,4 @@
+import { deliverReplies } from "./replies.js";
 import { acquire } from "./customers.js";
 import { Worker, Queue, UnrecoverableError } from "bullmq";
 import { randomUUID } from "node:crypto";
@@ -48,7 +49,7 @@ export async function processWebhook(
       account.status === "connected" &&
       (!account.expiresAt || account.expiresAt > new Date())
     )
-      await acquire(db, session, event, shopId, key);
+      await acquire(db, session, event, shopId, key, account.wabaId);
     if (event.delivery && event.messageKey) {
       const _id = digest(shopId + ":" + event.messageKey);
       const current = await db.receipts.findOne({ _id, shopId }, { session });
@@ -156,6 +157,7 @@ export async function startWhatsApp(
             },
           })),
         );
+      await deliverReplies(store, env);
       const expired = await store.whatsapp
         .find(
           {

@@ -60,6 +60,7 @@ export function customerRoutes(env: Settings, auth: Auth, db: Accounts) {
       );
     }
     if (!target || !z.uuid().safeParse(target).success) throw invalid();
+    if (get) return ok(await service.history(id, target));
     if (req.method === "DELETE")
       return ok(await service.edit(id, user._id, target));
     const parsed = z

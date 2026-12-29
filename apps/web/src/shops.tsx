@@ -11,6 +11,7 @@ import {
   type Workspace,
 } from "@mb/shared";
 import { currentUser, shopRequest } from "./auth.js";
+import { Templates } from "./templates.js";
 import { CustomerPanel, QrPanel } from "./customers.js";
 import { WhatsApp } from "./whatsapp.js";
 import "./shops.css";
@@ -257,6 +258,11 @@ function Details({ data, act }: { data: Workspace; act: Action }) {
       {shop.status === "active" &&
         (owner || (!admin && data.permissions.includes("customers"))) && (
           <CustomerPanel shopId={shop._id} owner={owner} />
+        )}
+      {shop.status === "active" &&
+        connected &&
+        (owner || (!admin && data.permissions.includes("templates"))) && (
+          <Templates shopId={shop._id} />
         )}
       {owner && shop.status === "active" && <Team data={data} act={act} />}
       {(owner || admin) && (

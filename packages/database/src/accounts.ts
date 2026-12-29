@@ -1,3 +1,4 @@
+import { templateStore } from "./templates.js";
 import { customerStore } from "./customers.js";
 import { whatsAppStore } from "./whatsapp.js";
 import { shopStore } from "./shops.js";
@@ -55,6 +56,7 @@ export type Delivery = {
   updatedAt?: Date;
 };
 export function accounts(connection: Connection) {
+  const catalog = templateStore(connection);
   const crm = customerStore(connection);
   const wa = whatsAppStore(connection);
   const shops = shopStore(connection);
@@ -63,6 +65,7 @@ export function accounts(connection: Connection) {
   const mail = db.collection<Delivery>("emailDeliveries");
   async function init() {
     await Promise.all([
+      catalog.initTemplates(),
       crm.initCustomers(),
       shops.initShops(),
       wa.initWhatsApp(),
@@ -94,6 +97,16 @@ export function accounts(connection: Connection) {
       { session },
     );
   }
-  return { ...crm, ...wa, ...shops, users, mail, init, transaction, enqueue };
+  return {
+    ...catalog,
+    ...crm,
+    ...wa,
+    ...shops,
+    users,
+    mail,
+    init,
+    transaction,
+    enqueue,
+  };
 }
 export type Accounts = ReturnType<typeof accounts>;

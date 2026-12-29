@@ -15,6 +15,10 @@ const secret = z.preprocess(
   (v) => v || undefined,
   z.string().min(32).default(localKey),
 );
+const cost = z.preprocess(
+  (v) => (v === "" || v === undefined ? null : v),
+  z.coerce.number().finite().min(0).nullable(),
+);
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -79,6 +83,15 @@ const schema = z.object({
   RATE_LIMIT_MAX_REQUESTS: positive.default(100),
   WORKER_CONCURRENCY: positive.max(100).default(5),
   WHATSAPP_PROVIDER_MODE: mode,
+  WA_CONSENT_PER_MINUTE: positive.max(600).default(30),
+  WA_COST_CURRENCY: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default("INR"),
+  WA_SERVICE_UNIT_COST: cost,
+  WA_MARKETING_UNIT_COST: cost,
+  WA_LIVE_CONSENT_REPLIES: z.enum(["true", "false"]).default("false"),
+  WA_LIVE_TEMPLATE_SUBMISSION: z.enum(["true", "false"]).default("false"),
   DATA_ENCRYPTION_KEY: z.preprocess(
     (v) => v || undefined,
     z

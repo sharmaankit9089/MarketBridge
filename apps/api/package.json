@@ -9,6 +9,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@mb/whatsapp": "workspace:*",
     "@mb/config": "workspace:*",
     "@mb/database": "workspace:*",
     "@mb/shared": "workspace:*",

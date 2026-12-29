@@ -1,3 +1,4 @@
+import { templateRoutes } from "./modules/templates/routes.js";
 import { customerRoutes } from "./modules/customers/routes.js";
 import { webhooks } from "./modules/whatsapp/webhooks.js";
 import { whatsappRoutes } from "./modules/whatsapp/routes.js";
@@ -82,6 +83,8 @@ export function createApp(
     }),
   );
   api.use(express.json({ limit: "64kb" }));
+  if (services)
+    api.use("/shops", templateRoutes(env, services.auth, services.store));
   if (services) api.use(customerRoutes(env, services.auth, services.store));
   if (services)
     api.use("/shops", whatsappRoutes(env, services.auth, services.store));
