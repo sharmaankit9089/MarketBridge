@@ -1,4 +1,5 @@
 import { deliverReplies } from "./replies.js";
+import { finish } from "@mb/whatsapp";
 import { acquire } from "./customers.js";
 import { Worker, Queue, UnrecoverableError } from "bullmq";
 import { randomUUID } from "node:crypto";
@@ -23,6 +24,7 @@ export async function processWebhook(
   id: string,
   key: string,
 ) {
+  let campaign: string | undefined;
   await db.transaction(async (session) => {
     const event = await db.events.findOne(
       { _id: id, shopId, state: "pending" },
@@ -53,6 +55,22 @@ export async function processWebhook(
     if (event.delivery && event.messageKey) {
       const _id = digest(shopId + ":" + event.messageKey);
       const current = await db.receipts.findOne({ _id, shopId }, { session });
+      const delivery =
+        current && rank[current.delivery] > rank[event.delivery]
+          ? current.delivery
+          : event.delivery;
+      const recipient = await db.recipients.findOneAndUpdate(
+        { shopId, messageKey: event.messageKey },
+        {
+          $set: {
+            status: delivery.toUpperCase() as
+              "SENT" | "DELIVERED" | "READ" | "FAILED",
+            updatedAt: new Date(),
+          },
+        },
+        { session },
+      );
+      campaign = recipient?.campaignId;
       if (!current || rank[current.delivery] < rank[event.delivery])
         await db.receipts.updateOne(
           { _id, shopId },
@@ -100,6 +118,7 @@ export async function processWebhook(
         : undefined,
     );
   });
+  if (campaign) await finish(db, shopId, campaign);
 }
 export async function startWhatsApp(
   db: Awaited<ReturnType<typeof connect>>,

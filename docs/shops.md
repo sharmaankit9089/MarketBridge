@@ -4,7 +4,7 @@ After [account verification](authentication.md), sign in and select [My shops](h
 
 ## Local walkthrough
 
-1. Follow the [Super Admin bootstrap guide](authentication.md) with a separate administrator address. Start the local stack with `docker compose up --build -d --wait`. Use localhost throughout.
+1. Follow the [Super Admin bootstrap guide](authentication.md) with a separate administrator address. Start the local stack with `pnpm dev`. Use localhost throughout.
 2. Enter the business name, public ID (3–40 lowercase letters, digits or internal hyphens), category, business email, phone (10–15 digits, optional leading +), address and time zone. The logo field accepts an optional HTTPS URL. Language stores the business preference. Save to view onboarding.
 3. Sign in as Super Admin in a different browser profile. Select Manage businesses and filter by pending status. Open the shop and approve it. SHOP_APPROVAL_REQUIRED defaults to true. Setting it to false before creating a shop activates new shops automatically. Existing shops keep their current status.
 4. Reopen the active shop as owner. Invite a second email with the desired permissions. The worker sends an invitation through the configured transactional provider. The recipient registers or signs in with the matching verified email and accepts in My shops. Invitations expire after seven days.

@@ -13,7 +13,7 @@ const env = parseEnv({
 });
 const letter = { ...render("welcome"), id: "test", email: "user@example.org" };
 it("renders ten branded multipart templates", () => {
-  expect(Object.keys(templates)).toHaveLength(10);
+  expect(Object.keys(templates)).toHaveLength(11);
   for (const kind of Object.keys(templates) as MailKind[]) {
     const mail = render(kind);
     expect(mail.htmlContent).toContain("MarketBridge");

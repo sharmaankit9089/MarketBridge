@@ -22,6 +22,7 @@ export type Health = {
   healthy: boolean;
 };
 export * from "./policy.js";
+export * from "./campaigns.js";
 export type Component = {
   type: string;
   format?: string;
@@ -57,6 +58,7 @@ export interface WhatsAppProvider {
     to: string,
     name: string,
     language: string,
+    components?: object[],
   ): Promise<string>;
   listTemplates(
     c: Credentials,
@@ -355,8 +357,18 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
       },
     });
   }
-  sendTemplate(c: Credentials, to: string, name: string, language: string) {
-    return this.send(c, to, "template", { name, language: { code: language } });
+  sendTemplate(
+    c: Credentials,
+    to: string,
+    name: string,
+    language: string,
+    components: object[] = [],
+  ) {
+    return this.send(c, to, "template", {
+      name,
+      language: { code: language },
+      ...(components.length ? { components } : {}),
+    });
   }
   async listTemplates(c: Credentials, after?: string) {
     const result = await this.call(

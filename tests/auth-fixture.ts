@@ -28,6 +28,7 @@ export async function fixture(provider?: EmailProvider, budget = 300) {
   const store = accounts(db.mongo);
   await store.initCustomers();
   await store.initTemplates();
+  await store.initCampaigns();await store.initBilling();
   const auth = authService(store, env);
   const closeWorker = await startMail(
     db,
@@ -61,5 +62,5 @@ export async function fixture(provider?: EmailProvider, budget = 300) {
     await rmdir(folder);
   }
   const webhooks = () => startWhatsApp(db, env, id + "-wa");
-  return { app, store, env, auth, token, close, webhooks };
+  return { db, app, store, env, auth, token, close, webhooks };
 }

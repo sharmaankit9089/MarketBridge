@@ -9,6 +9,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@mb/billing": "workspace:*",
     "@mb/whatsapp": "workspace:*",
     "@mb/config": "workspace:*",
     "@mb/database": "workspace:*",

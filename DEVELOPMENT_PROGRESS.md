@@ -134,21 +134,50 @@ Selected templates must belong to the current WABA and have a supported, approve
 - Built incremental local images using docker build --pull=false against existing images and compiled output. Clean Dockerfile builds remain unverified. After another probe timeout the application database readiness check passed. The final docker compose up -d --no-build --wait reported all five services healthy. A temporary mock shop verified served UI, signup, sync, approval rejection, interactive opt-in, withdrawal and history in the running containers. Test database records removed. Automatic approval review blocked recursive cleanup of the temporary compiled Docker context under %TEMP%/mb-c6-4298e8e7-da35-4b12-b28c-e33f790d1780.
 - Manual checks and rate settings are in [templates and consent](docs/templates.md). Open a connected active shop, sync, select weekend_offers, preview a new draft, submit and inspect pending status and CRM consent history. Live verification pending authorized HTTPS staging, Meta credentials, permissions, media handles, real approvals and billing settings. No push, deployment or live traffic. Await approval for Checkpoint 7.
 
+## Native development migration
+
+VERIFIED locally for startup and application tests. The combined pnpm verify:local run was interrupted. Integration and browser suites passed separately on the native stack. Automated shutdown and hosted CI remain unverified.
+
+User-approved infrastructure change between Checkpoints 6 and 7. Preserve previous verification records, local secrets and existing database volumes. Replace the local stack, CI workflow, project scripts and setup guides. Verify native MongoDB replica readiness, Redis, API, worker, browser, regressions and shutdown on this machine. No campaign work.
+
+Removed Compose, both Dockerfiles and the ignore file. Replaced CI startup and active documentation. Added scripts/setup-local.mjs and scripts/local.mjs, ignored local storage and added the MongoDB driver as a development dependency. Windows Application Control rejected the unsigned Windows MongoDB executable. Removed that download and used MongoDB Community 8.0.40 inside the existing Ubuntu WSL distribution with the SHA-256 checked community Windows Redis 7.4.11 build. The application database had no records. Existing volumes are retained separately, including the prior Redis state. No system uninstall. Fixed WSL argument handling and native pnpm executable invocation. Verified API readiness, replica primary and a seeded diagnostic job with pnpm verify:local. Hosted CI is untested.
+
 ## 7. WhatsApp bulk broadcasting and campaign engine
 
-NOT_STARTED
+VERIFIED (local mock campaigns only)
 
-- [ ] Implement and verify WhatsApp bulk broadcasting and campaign engine after explicit approval.
+- [x] API and database. Authenticate tenant membership, resolve opted-in audience, validate templates, pricing and atomic limits, persist idempotent drafts, schedules and recipients.
+- [x] Worker and provider. Add separate BullMQ orchestration and delivery, recovery, cancellation, throttles, final eligibility checks, retries and status webhook analytics.
+- [x] Web and tests. Add campaign wizard, polling and history. Verify isolation, fail-safe delivery, scheduled recovery and at least 1,000 simulated recipients on local MongoDB and Redis. No live sends or billing.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+### Implementation and files
+
+- apps/api/src/modules/campaigns and app.ts implement all nine campaign endpoints, require membership and permissions, and validate the account, audience and approved template. POST returns 202 for launches after durable storage. No provider calls occur in the request.
+- packages/database/src/campaigns.ts, accounts.ts and index.ts add indexed campaign, recipient, pricing and quota records. Transactions protect UTC reservations and recipient snapshots. Unique keys prevent duplicate launches.
+- packages/whatsapp/src/campaigns.ts and index.ts support personalised components, fingerprints and cumulative delivery metrics. apps/worker/src/campaigns.ts, index.ts and whatsapp.ts reconcile due work through BullMQ and Redis throttles. Only explicit transient rejections retry. Uncertain results go to UNKNOWN.
+- apps/web/src/campaigns.tsx, shops.tsx and auth.tsx add the six-step wizard, history, recipient pages and 30-second polling. README.md and docs/campaigns.md describe setup, routes, controls and manual tests. No additional campaign libraries.
+- packages/config/src/index.ts and .env.example add CAMPAIGN_CONCURRENCY, CAMPAIGN_GLOBAL_PER_SECOND, CAMPAIGN_SHOP_PER_SECOND, CAMPAIGN_DAILY_LIMIT and CAMPAIGN_DAILY_BUDGET from operator limits. CAMPAIGN_PRICE_COUNTRY, CAMPAIGN_PRICE_SOURCE and CAMPAIGN_PRICE_EFFECTIVE_FROM describe the operator's configured unit price. No provider credentials needed for mocks.
+
+### Local verification
+
+- pnpm.cmd typecheck, pnpm.cmd lint and pnpm.cmd build passed. Fixed the initial BullMQ listener typing error. Vite warned about a 659.20 kB minified chunk.
+- pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism --disableConsoleIntercept passed all 33 tests across 11 files on local MongoDB and Redis. Added tests/auth-fixture.ts support, tests/unit/campaigns.test.ts and tests/integration/campaigns.test.ts. Simulated 10,001 contacts including one opt-out, 10,000 mock acceptances. Local HTTP response took 1,437 ms with the campaign worker offline. Elapsed time through replay checks and recovered processing was 84,953 ms with test limits set to 1,000 per second. Verified isolation, reservation rejection, draft scheduling, cancellation, replay conflicts, post-launch opt-out, transient rejection, definite failure, uncertain outcome and out-of-order status metrics.
+- pnpm.cmd test:e2e --workers=1 passed all four Chromium tests. The first run had a dependency startup failure during concurrent compilation and a premature preview assertion. Moved campaign steps in tests/browser/whatsapp.spec.ts after customer opt-in and tagging and reran serially. Verified preview, launch, cancellation, auth, shop, QR, export and health flows.
+- Final pnpm.cmd exec tsc --noEmit, pnpm.cmd exec eslint tests/unit/campaigns.test.ts tests/browser/whatsapp.spec.ts and git -c core.safecrlf=false diff --check passed. GET /api/v1/health/ready returned ready.
+
+### Manual checks and limitations
+
+Run pnpm dev and open http://localhost:5173/#/shops as an active owner. Connect mock WhatsApp, sync templates and create a test subscriber as described in docs/campaigns.md. Select New campaign, review the personalised preview, send or schedule, inspect statistics, and cancel a pending campaign. Mock acceptance does not imply delivery.
+
+Live sending is blocked. Meta credentials, account-specific limits, delivery and billing remain unverified. Prices use one operator-configured rate and are estimates only. Reservations persist after cancellation and in-flight sends may finish. Production subscription checks await Checkpoint 8. No deployment, external messages or payments.
 
 ## 8. Razorpay recurring monthly subscriptions
 
-NOT_STARTED
+IN_PROGRESS
 
-- [ ] Implement and verify Razorpay recurring monthly subscriptions after explicit approval.
-
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+- [ ] Add immutable monthly plan versions, provider adapters, subscription and payment repositories in packages/database, shared contracts and validated server config. Require local MongoDB replica, Redis and mock mode. Check official Razorpay docs before implementing provider requests.
+- [ ] Add billing API and worker, signed checkout and raw webhook validation, event deduplication, reconciliation, email and central entitlement checks including grace, cancellation, expiry and audited overrides.
+- [ ] Add owner and admin billing panels and docs. Verify signatures, isolation, renewal, payment failures, limits, cancellation, duplicate events, admin metrics and browser workflows with mock data. Run regression, build, lint and type checks. Razorpay test credentials optional, no live payments.
 
 ## 9. Professional frontend and dashboards
 

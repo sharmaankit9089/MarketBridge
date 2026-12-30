@@ -3,6 +3,7 @@ import ts from "typescript-eslint";
 export default [
   {
     ignores: [
+      ".local/**",
       "**/dist/**",
       "test-results/**",
       "playwright-report/**",

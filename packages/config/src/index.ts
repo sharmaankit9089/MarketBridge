@@ -115,7 +115,27 @@ const schema = z.object({
   META_EMBEDDED_SIGNUP_CONFIG_ID: optional,
   WHATSAPP_WORKER_CONCURRENCY: positive.max(50).default(5),
   EMAIL_PROVIDER_MODE: mode,
-  PAYMENT_PROVIDER_MODE: mode,
+  PAYMENT_PROVIDER_MODE: z.enum(["mock","razorpay"]).default("mock"),
+RAZORPAY_MODE:z.literal("test").default("test"),
+RAZORPAY_KEY_ID:optional,RAZORPAY_KEY_SECRET:optional,RAZORPAY_WEBHOOK_SECRET:optional,
+SUBSCRIPTION_GRACE_PERIOD_DAYS:z.coerce.number().int().min(0).max(30).default(3),
+SUBSCRIPTION_TOTAL_COUNT:positive.max(100).default(12),
+  CAMPAIGN_CONCURRENCY: positive.max(32).default(4),
+  CAMPAIGN_GLOBAL_PER_SECOND: positive.max(5000).default(300),
+  CAMPAIGN_SHOP_PER_SECOND: positive.max(5000).default(100),
+  CAMPAIGN_DAILY_LIMIT: positive.max(1000000).default(10000),
+  CAMPAIGN_DAILY_BUDGET: cost,
+  CAMPAIGN_PRICE_COUNTRY: z
+    .string()
+    .regex(/^(?:[A-Z]{2}|GLOBAL)$/)
+    .default("GLOBAL"),
+  CAMPAIGN_PRICE_SOURCE: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .default("Operator configuration"),
+  CAMPAIGN_PRICE_EFFECTIVE_FROM: z.iso.datetime().optional(),
   ALLOW_LIVE_CAMPAIGNS: guard,
   ALLOW_LIVE_PAYMENTS: guard,
 });
@@ -135,7 +155,8 @@ export function parseEnv(input: NodeJS.ProcessEnv) {
       .update("marketbridge/mock-webhook/v1")
       .digest("hex");
   }
-  if (env.NODE_ENV === "production" || env.PAYMENT_PROVIDER_MODE === "live")
+  if(env.PAYMENT_PROVIDER_MODE==="razorpay"&&(!/^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID??"")||!env.RAZORPAY_KEY_SECRET||!env.RAZORPAY_WEBHOOK_SECRET||env.RAZORPAY_KEY_SECRET===env.RAZORPAY_WEBHOOK_SECRET))throw new Error("Separate Razorpay test credentials and webhook secret required")
+if (env.NODE_ENV === "production")
     throw new Error(
       "Production and live providers disabled until adapters are configured",
     );

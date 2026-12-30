@@ -2,6 +2,8 @@
 
 Connect. Engage. Grow.
 
+See [WhatsApp campaigns](docs/campaigns.md) for mock sends, scheduling, audience filters and delivery reports.
+
 See [templates and consent](docs/templates.md) for template sync, previews, approval gates, interactive opt-in, withdrawal history and service-window settings.
 
 See [WhatsApp QR and customer management](docs/customers.md) for downloads, test messages and CRM access. Set the same persistent DATA_ENCRYPTION_KEY for API and worker before receiving customer messages.
@@ -14,35 +16,24 @@ Use [My shops](http://localhost:5173/#/shops) after signing in. See [business ma
 
 Checkpoint 1 supplies a local service status page, API and diagnostic worker. See [architecture](docs/architecture.md), [health API](docs/openapi.yaml) and [checkpoint record](DEVELOPMENT_PROGRESS.md).
 
-## Run the complete stack
+## Run locally
 
-Start Docker Desktop with Linux containers. From the repository root run
-
-```powershell
-docker compose up --build -d --wait
-docker compose ps
-curl.exe http://localhost:5000/api/v1/health/live
-curl.exe http://localhost:5000/api/v1/health/ready
-```
-
-Open http://localhost:5173 and click **Check again**. Expect **Services ready**. The probes return live and ready respectively. To watch logs use `docker compose logs -f api worker`. Stop with `docker compose down`. Named volumes persist. Compose is for local use with fixed internal URLs, defaults and loopback-only host ports. Never expose these unauthenticated stores publicly.
-
-## Develop on Windows
-
-Use Node 22.18+ on the 22 LTS line and pnpm 12.4.2. Install with `npm install -g pnpm@12.4.2` if needed. In PowerShell use pnpm.cmd if ps1 execution is unavailable. Free ports 5000, 5173, 6379 and 27017 first.
+Use Node 22.18+ and pnpm 12.4.2. On Windows x64 use the Ubuntu WSL distribution with curl and tar for MongoDB and open PowerShell in this directory. Use pnpm.cmd if PowerShell restricts ps1 launchers.
 
 ```powershell
-docker compose down
-docker compose up -d --wait mongo redis
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Leave the terminal open. The same URLs work in development. Restart dev after editing shared packages. A single MongoDB member advertises mongo inside Docker. Host clients use directConnection to access the mapped port. Redis uses AOF and no eviction.
+Open [MarketBridge](http://localhost:5173). The first run downloads MongoDB Community 8.0.40 and a [community Windows Redis 7.4.11 build](https://github.com/redis-windows/redis-windows/releases/tag/7.4.11), checks pinned SHA-256 digests and extracts them with tar. Keep room for the MongoDB download and extracted files. Setup creates a private .env only when missing. On Ubuntu 24.04 x64 install redis-server and leave port 6379 free. Other platforms can provide mongod and redis-server on PATH.
+
+The launcher runs one replica member on 127.0.0.1:27017, Redis with AOF and no eviction on 127.0.0.1:6379, API on port 5000, the worker and Vite on 5173. Keep the terminal open. Use Ctrl+C to stop. Redis data persists under .local/data. Windows uses ~/.local/share/marketbridge/data inside Ubuntu for MongoDB. Linux uses .local/data/mongo. Keep this folder private. Restart after backend or shared code changes. Check [API readiness](http://localhost:5000/api/v1/health/ready).
+
+For separately managed services, set MONGODB_URI to a replica set and REDIS_URL to a dedicated Redis with no eviction. Use `pnpm dev:apps` to run only the application processes with file watchers. Local tests always require isolated loopback databases.
 
 ## Verify
 
-With either stack running and workspace dependencies installed, use a second terminal.
+With pnpm dev running, use a second terminal. For an isolated run, stop dev first and run pnpm setup:local, pnpm build, pnpm exec playwright install chromium and pnpm verify:local.
 
 ```powershell
 pnpm lint
@@ -59,7 +50,7 @@ Seed adds a deduplicated diagnostic probe. Check worker output for Diagnostic co
 
 ## Configuration
 
-Defaults require no .env. For host development run `pnpm secrets` once to create an ignored .env from [.env.example](.env.example) with random development keys. Existing files are never overwritten. Shell settings take precedence. Only VITE_ values are public. Keep secrets out of them.
+Local setup automatically creates an ignored .env from [.env.example](.env.example) with random development keys. Existing files are never overwritten. Shell settings take precedence. Only VITE_ values are public. Keep secrets out of them.
 
 - NODE_ENV selects development or test. Production, live WhatsApp and live payments remain disabled.
 - API_PORT and CORS_ORIGINS configure the listener and comma-separated browser origins. VITE_API_BASE_URL and VITE_APP_NAME configure the browser at build time.

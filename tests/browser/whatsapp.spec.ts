@@ -150,6 +150,23 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await page.getByLabel("Tags, separated by commas").fill("Regular");
     await click("Save tags");
     await expect(page.getByRole("cell", { name: "Regular" })).toBeVisible();
+    await click("New campaign");
+    await page.getByLabel("Campaign name").fill("Friday sale");
+    await click("Continue campaign");
+    await page
+      .getByRole("combobox", { name: /Approved template/ })
+      .selectOption({ index: 1 });
+    await click("Continue campaign");
+    await page.getByLabel("Audience tag").fill("Regular");
+    await click("Continue campaign");
+    await expect(page.getByText(/Hi Asha/)).toBeVisible();
+    await click("Continue campaign");
+    await click("Continue campaign");
+    await click("Send mock campaign");
+    await click("Cancel unsent");
+    await expect(
+      page.locator("article").filter({ hasText: "Friday sale" }),
+    ).toContainText("CANCELLED");
     for (const format of ["CSV", "Excel"]) {
       const responsePromise = page.waitForResponse(
         (response) =>

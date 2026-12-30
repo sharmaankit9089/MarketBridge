@@ -23,6 +23,7 @@ async function request(
   body?: object,
   retry = false,
   method?: string,
+  key?: string,
 ): Promise<z.infer<typeof envelope>> {
   const result = await fetch(
     base + (path.startsWith("/") ? path : "/auth/" + path),
@@ -32,6 +33,7 @@ async function request(
       headers: {
         "Content-Type": "application/json",
         "X-MarketBridge": "1",
+        ...(key ? { "Idempotency-Key": key } : {}),
         ...(access ? { Authorization: "Bearer " + access } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -39,7 +41,7 @@ async function request(
   );
   if (result.status === 401 && retry) {
     await refresh();
-    return request(path, body, false, method);
+    return request(path, body, false, method, key);
   }
   const response = envelope.parse(await result.json());
   if (!response.success)
@@ -55,6 +57,23 @@ function refresh() {
       refreshing = undefined;
     });
   return refreshing;
+}
+export async function campaignRequest(
+  shop: string,
+  path = "",
+  body?: object,
+  key?: string,
+  page = 1,
+) {
+  return (
+    await request(
+      "/campaigns" + path + "?shopId=" + shop + "&page=" + page,
+      body,
+      true,
+      body ? "POST" : "GET",
+      key,
+    )
+  ).data;
 }
 export async function shopRequest(path: string, method = "GET", body?: object) {
   return (await request("/shops" + path, body, true, method)).data;

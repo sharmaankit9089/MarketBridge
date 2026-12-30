@@ -193,6 +193,9 @@ importers:
       eslint:
         specifier: ^9.39.0
         version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
+      mongodb:
+        specifier: 7.9.1
+        version: 7.9.1
       prettier:
         specifier: ^3.7.0
         version: 3.10.3
@@ -214,6 +217,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@mb/billing':
+        specifier: workspace:*
+        version: link:../../packages/billing
       '@mb/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -309,6 +315,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@mb/billing':
+        specifier: workspace:*
+        version: link:../../packages/billing
       '@mb/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -321,6 +330,18 @@ importers:
       bullmq:
         specifier: ^5.65.0
         version: 5.81.6(supports-color@7.2.0)
+
+  packages/billing:
+    dependencies:
+      '@mb/config':
+        specifier: workspace:*
+        version: link:../config
+      '@mb/database':
+        specifier: workspace:*
+        version: link:../database
+      zod:
+        specifier: ^4.2.0
+        version: 4.6.7
 
   packages/config:
     dependencies:

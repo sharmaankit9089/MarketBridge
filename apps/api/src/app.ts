@@ -1,3 +1,4 @@
+import { campaignRoutes } from "./modules/campaigns/routes.js";
 import { templateRoutes } from "./modules/templates/routes.js";
 import { customerRoutes } from "./modules/customers/routes.js";
 import { webhooks } from "./modules/whatsapp/webhooks.js";
@@ -82,6 +83,12 @@ export function createApp(
         next(new HttpError(429, "RATE_LIMITED", "Too many requests")),
     }),
   );
+  if (services)
+    api.use(
+      "/campaigns",
+      express.json({ limit: "512kb" }),
+      campaignRoutes(env, services.auth, services.store),
+    );
   api.use(express.json({ limit: "64kb" }));
   if (services)
     api.use("/shops", templateRoutes(env, services.auth, services.store));
