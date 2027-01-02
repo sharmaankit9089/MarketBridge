@@ -250,3 +250,34 @@ Resumed 2027-01-02. Preserve the existing checkpoint changes. Separate verificat
 ### Release limits and manual checks
 
 Follow [local smoke steps](docs/TESTING.md) for registration, approval, subscription, consent, cancellation and second-tenant denial. Before launch use [release gates](docs/GO_LIVE_CHECKLIST.md) to review runtime pins, edge limits, proxy handling, provider approvals, backup restoration, rollback and reconciliation. Hosted CI, managed failover, real callbacks and live delivery remain unverified. No push, provisioning, deployment, live charge or external campaign.
+
+## 11. Responsive alignment
+
+Plan for the requested layout pass. Inspect public, auth, status, admin and owner screens. Adjust apps/web/src styles and layout markup and add tests/browser coverage. Requires the native mock stack, pnpm and Chromium. Acceptance covers narrow phones, landscape, tablets, laptops and wide monitors, aligned headers and content, readable cards, accessible actions and no unintended horizontal page scrolling. Run project checks and keep the local site available.
+
+VERIFIED locally with Chromium and mock providers
+
+- Updated apps/web/src/site.css, shops.css, public.tsx and main.tsx for responsive navigation, auth, status and shared header and content gutters. Updated shops.tsx, billing.tsx, campaigns.tsx, customers.tsx and templates.tsx to size grids by panel width. Customer tables and mobile navigation retain independent scrolling.
+- Added tests/browser/layout.ts and extended auth.spec.ts and site.spec.ts. Checked public routes, auth, admin forms, owner overview, billing and CRM at eleven sizes from 280x653 to 2560x1440 including landscape and the sidebar breakpoint. Inspected phone and tablet screenshots.
+- pnpm.cmd lint, pnpm.cmd typecheck, pnpm.cmd build and pnpm.cmd --filter @mb/web build passed. pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism --disableConsoleIntercept passed 41/41 including MongoDB, Redis and mock campaign regression. First concurrent browser run failed session reload and detected a protruding rotated bubble. Inset the bubble. pnpm.cmd test:e2e tests/browser/site.spec.ts --workers=1 passed. After build, pnpm.cmd test:e2e --workers=1 passed 6/6 in 55.7s with unchanged login logic. git -c core.safecrlf=false diff --check passed. Local frontend and API readiness responded successfully.
+- Manual follow-up on physical devices and other browsers remains open. Resize the dashboard with and without the sidebar, check long business names and swipe the customer table. No live actions or deployment.
+
+### 11.1 Wide monitor margins
+
+Plan for the requested correction in apps/web/src/site.css, shops.css and tests/browser/layout.ts. Use the running native mock stack and Chromium. Preserve the 1366px homepage layout, cap public side margins at 96px and workspace gutters at 64px on wide screens. Measure 1920px, 2560px and 3840px, inspect the homepage and run regression checks.
+
+VERIFIED locally in Chromium with simulated providers
+
+- Updated apps/web/src/site.css and shops.css. Playwright measurements at localhost:5173 showed homepage side margins falling from 370 to 96 CSS pixels at 1920, 690 to 96 at 2560 and 1330 to 96 at 3840. The 1366px laptop retained 93px margins. Workspace content and header gutters use 4% of available space up to 64px. Auth and status cards remain compact.
+- Extended tests/browser/layout.ts with margin assertions and 3840x2160 coverage. Inspected 1920 and 2560 screenshots. pnpm.cmd exec prettier --check apps/web/src/site.css apps/web/src/shops.css tests/browser/layout.ts, pnpm.cmd lint, pnpm.cmd exec tsc --noEmit, pnpm.cmd --filter @mb/web build and git -c core.safecrlf=false diff --check passed. pnpm.cmd test:e2e --workers=1 passed 6/6. pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism --disableConsoleIntercept passed 41/41 including native service checks.
+- Manual check on the physical monitor remains open. Maximize the browser at normal zoom and compare the homepage and dashboard to the laptop. No deployment or live transactions.
+
+## 12. Remove dark mode
+
+Plan to remove both header controls, startup preference handling and dark overrides in apps/web/src/{main.tsx,public.tsx,shops.tsx,site.css,shops.css}. Update docs/dashboards.md and browser checks. Use the native mock stack and Chromium. Verify a light interface under dark OS and old saved preferences, aligned headers and working laptop and Wi-Fi previews. Run regression and build checks.
+
+VERIFIED locally in Chromium with mock providers
+
+- Removed the theme component, icons, startup and storage handling and dark overrides in the planned files. Kept Account right-aligned. Updated docs/dashboards.md, tests/browser/site.spec.ts and tests/browser/layout.ts. Existing saved preferences are ignored.
+- pnpm.cmd lint, pnpm.cmd exec tsc --noEmit, pnpm.cmd --filter @mb/web build and git -c core.safecrlf=false diff --check passed. pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism --disableConsoleIntercept passed 40/41 including native infrastructure. The mail retry test hit 35 seconds during concurrent checks. pnpm.cmd exec vitest run tests/integration/auth.test.ts -t "retries transient failures" --no-file-parallelism passed unchanged in isolation.
+- pnpm.cmd test:e2e --workers=1 passed 5/6. Chromium serialized the scheme as light only. Updated the assertion to support both keyword orders and verify a white homepage. pnpm.cmd test:e2e tests/browser/site.spec.ts --workers=1 and targeted ESLint passed. Refreshed the existing Wi-Fi preview. Chromium with dark OS and previous dark storage verified light-only rendering, no toggle and service readiness at localhost and 192.168.1.8 on port 5173. Manual check on a physical phone remains open. No external deployment.

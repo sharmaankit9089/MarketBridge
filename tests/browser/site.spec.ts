@@ -1,8 +1,17 @@
+import { checkLayout } from "./layout.js";
 import { test, expect } from "@playwright/test";
-test("public routes, mobile navigation and theme", async ({ page }) => {
+test("public routes, mobile navigation and light appearance", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("mb-theme", "dark"));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Bring customers",
+  );
+  await expect(page.locator(".public")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -11,7 +20,7 @@ test("public routes, mobile navigation and theme", async ({ page }) => {
   await expect(page.getByText(/Mock billing|Razorpay test plans/)).toBeVisible({
     timeout: 15000,
   });
-  await page.getByRole("button", { name: "Use dark mode" }).click();
+  await checkLayout(page);
   for (const route of [
     "",
     "features",
@@ -21,15 +30,15 @@ test("public routes, mobile navigation and theme", async ({ page }) => {
     "terms",
     "register",
     "login",
+    "status",
   ]) {
     await page.goto("/#/" + route);
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    await expect(page.locator("html")).toHaveCSS(
+      "color-scheme",
+      /^(only light|light only)$/,
+    );
+    await checkLayout(page);
   }
   await page.goto("/#/admin");
   await expect(page).toHaveURL(/login/);

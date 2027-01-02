@@ -12,7 +12,7 @@ import {
 } from "@mb/shared";
 import { currentUser, shopRequest } from "./auth.js";
 import { Overview, adminMenu, shopsMenu } from "./overview.js";
-import { Logo, Theme } from "./public.js";
+import { Logo } from "./public.js";
 import { Billing } from "./billing.js";
 import { Campaigns } from "./campaigns.js";
 import { Templates } from "./templates.js";
@@ -547,7 +547,6 @@ export function Shops({ platformOnly = false }: { platformOnly?: boolean }) {
           ) : (
             <Logo />
           )}
-          <Theme />
           <Link to="/account">Account</Link>
         </header>
         <main className="shops">
@@ -637,7 +636,7 @@ export function Shops({ platformOnly = false }: { platformOnly?: boolean }) {
                         {admin && (
                           <section>
                             <form
-                              className="flex flex-wrap items-end gap-3"
+                              className="grid items-end gap-3 directory-filters"
                               onSubmit={(e) => {
                                 const query = new URLSearchParams();
                                 for (const [k, v] of values(e))

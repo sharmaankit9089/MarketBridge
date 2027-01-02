@@ -200,7 +200,7 @@ export function Billing({ shopId, area }: { shopId?: string; area?: string }) {
             · {report.pending} events pending
           </p>
           {report.stats && (
-            <div className="my-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="my-4 grid gap-2 summary-grid">
               {Object.entries(report.stats).map(([k, v]) => (
                 <div className="rounded-lg bg-teal-50 p-3" key={k}>
                   {k === "mrr"
@@ -475,7 +475,7 @@ export function Billing({ shopId, area }: { shopId?: string; area?: string }) {
                   monthly plan.
                 </p>
               )}
-              <div className="my-3 grid gap-3 sm:grid-cols-3">
+              <div className="my-3 grid gap-3 plan-grid">
                 {plans.map((p) => (
                   <div
                     key={p._id}

@@ -12,29 +12,9 @@ import {
   ShieldCheck,
   Menu,
   X,
-  Moon,
-  Sun,
 } from "lucide-react";
 import { z } from "zod";
 import "./site.css";
-export function Theme() {
-  const [dark, set] = useState(
-    () => localStorage.getItem("mb-theme") === "dark",
-  );
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("mb-theme", dark ? "dark" : "light");
-  }, [dark]);
-  return (
-    <button
-      className="theme"
-      aria-label={dark ? "Use light mode" : "Use dark mode"}
-      onClick={() => set(!dark)}
-    >
-      {dark ? <Sun size={19} /> : <Moon size={19} />}
-    </button>
-  );
-}
 export const Logo = () => (
   <Link to="/" className="brand">
     <img alt="" src="/mark.svg" />
@@ -217,7 +197,6 @@ export function PublicSite({ page }: { page: string }) {
           ))}
         </nav>
         <div className="actions">
-          <Theme />
           <Link to="/login">Sign in</Link>
           <Link className="cta" to="/register">
             Get started <ArrowRight size={17} />
@@ -257,8 +236,12 @@ export function PublicSite({ page }: { page: string }) {
                 </a>
               </div>
               <small>
-                <Check size={16} /> Opt-in messaging <Check size={16} /> No
-                customer app needed
+                <span>
+                  <Check size={16} /> Opt-in messaging
+                </span>{" "}
+                <span>
+                  <Check size={16} /> No customer app needed
+                </span>
               </small>
             </div>
             <div

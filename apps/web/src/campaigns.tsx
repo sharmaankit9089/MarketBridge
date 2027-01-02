@@ -530,7 +530,7 @@ export function Campaigns({ shop }: { shop: string }) {
                 max="100"
                 value={report.progress}
               />
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-3 grid gap-2 summary-grid">
                 <p className="rounded-lg bg-teal-50 p-2 text-sm">
                   Estimated cost ·{" "}
                   {c.estimate === null

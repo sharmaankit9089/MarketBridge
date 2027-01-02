@@ -149,7 +149,7 @@ export function Templates({ shopId }: { shopId: string }) {
         </p>
       )}
       {editing ? (
-        <div className="mt-5 grid items-start gap-4 md:grid-cols-2">
+        <div className="mt-5 grid items-start gap-4 template-grid">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -240,7 +240,7 @@ export function Templates({ shopId }: { shopId: string }) {
         </div>
       ) : (
         active && (
-          <div className="mt-5 grid items-start gap-4 md:grid-cols-2">
+          <div className="mt-5 grid items-start gap-4 template-grid">
             <div>
               <label>
                 Template library

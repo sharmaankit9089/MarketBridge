@@ -1,3 +1,4 @@
+import { checkLayout } from "./layout.js";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -88,6 +89,8 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await fill("Password", password);
     await click("Sign in");
     await page.getByRole("link", { name: "My shops" }).click();
+    await page.getByLabel("Business name", { exact: true }).waitFor();
+    await checkLayout(page);
     await fill("Business name", "Demo Workshop");
     await fill("Public ID", "demo-workshop");
     await fill("Category", "Repairs");
@@ -124,6 +127,8 @@ test("owner creates shop and requests approval, admin approves and resolves tick
       await expect(page.locator(".shops section").first()).toBeVisible();
     }
     await click("Businesses");
+    await page.getByRole("button", { name: "Open shop" }).waitFor();
+    await checkLayout(page);
     await click("Open shop");
     await page.getByRole("button", { name: /approve shop/i }).click();
     await expect(
@@ -136,6 +141,7 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await expect(page.getByText(/shop\.approve/)).toBeVisible();
     await click("Subscription Plans");
     await page.getByText("Create a monthly plan", { exact: true }).click();
+    await checkLayout(page);
     await fill("Plan name", "Starter");
     await fill("Plan description", "Monthly access");
     await click("Publish plan");
@@ -148,8 +154,11 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await fill("Password", password);
     await click("Sign in");
     await page.getByRole("link", { name: "My shops" }).click();
+    await page.getByRole("button", { name: "Open shop" }).waitFor();
+    await checkLayout(page);
     await click("Open shop");
     await expect(page.getByText("Total customers")).toBeVisible();
+    await checkLayout(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(
       page.getByRole("navigation", { name: "Shop navigation" }),
@@ -164,6 +173,7 @@ test("owner creates shop and requests approval, admin approves and resolves tick
       await expect(page.locator(".desk>header strong")).toHaveText(name);
     }
     await click("Subscription and Billing");
+    await checkLayout(page);
     await click("Choose Starter");
     await click("Authorize mock payment");
     await expect(page.getByText(/Starter v1 · active/)).toBeVisible();
@@ -177,6 +187,7 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await expect(
       page.getByRole("button", { name: "Export CSV" }),
     ).toBeVisible();
+    await checkLayout(page);
     const download = page.waitForEvent("download", { timeout: 15000 });
     await click("Export CSV");
     expect((await download).suggestedFilename()).toBe("customers.csv");

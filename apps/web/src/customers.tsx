@@ -105,7 +105,7 @@ export function QrPanel({
       </h2>
       {error && <p role="alert">{error}</p>}
       {qr ? (
-        <div className="grid gap-6 sm:grid-cols-[minmax(200px,1fr)_2fr]">
+        <div className="grid gap-6 qr-layout">
           <div className="standee">
             {logo && (
               <img
@@ -241,7 +241,7 @@ export function CustomerPanel({
         Customers {data && "(" + data.total + ")"}
       </h2>
       <form
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 customer-filters"
         onSubmit={(e) => {
           e.preventDefault();
           const params = new URLSearchParams();
@@ -279,7 +279,7 @@ export function CustomerPanel({
           Tag
           <input name="tag" placeholder="Exact tag" maxLength={40} />
         </label>
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="col-span-full">
           <button>Apply filters</button>
           <button
             type="reset"

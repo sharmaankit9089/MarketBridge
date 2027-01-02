@@ -1,6 +1,6 @@
 # MarketBridge dashboards
 
-Start the application with `pnpm dev`. Open [Home](http://localhost:5173/) and use the theme control to switch light and dark modes. On small screens open Menu. [Service status](http://localhost:5173/#/status) shows current API readiness. Pricing lists published plans from the selected provider mode. The contact page links to existing ticket and account recovery flows. Set VITE_SUPPORT_EMAIL to a monitored public address to add a mail link. Legal pages are review drafts.
+Start the application with `pnpm dev`. Open [Home](http://localhost:5173/). On small screens open Menu. [Service status](http://localhost:5173/#/status) shows current API readiness. Pricing lists published plans from the selected provider mode. The contact page links to existing ticket and account recovery flows. Set VITE_SUPPORT_EMAIL to a monitored public address to add a mail link. Legal pages are review drafts.
 
 ## Shop workspace
 

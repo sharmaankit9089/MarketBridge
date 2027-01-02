@@ -45,18 +45,21 @@ function Status() {
   }, [attempt]);
   const pending = state === "Checking services";
   return (
-    <main className="mx-auto max-w-2xl px-6 pt-[15vh]">
+    <main className="status-view mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:pt-[12vh]">
       <header className="flex items-center gap-3 text-xl font-bold tracking-tight">
         <Waypoints className="text-teal-700" size={32} />
         {name}
-        <Link to="/login" className="ml-auto text-base text-teal-800">
+        <Link
+          to="/login"
+          className="ml-auto whitespace-nowrap text-base text-teal-800"
+        >
           Sign in
         </Link>
       </header>
       <h1 className="mt-14 mb-6 text-4xl font-semibold tracking-tight">
         Service status
       </h1>
-      <section className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
         <div
           role="status"
           className="flex items-center gap-3 text-xl font-semibold"
@@ -88,8 +91,6 @@ function Status() {
     </main>
   );
 }
-document.documentElement.dataset.theme =
-  localStorage.getItem("mb-theme") === "dark" ? "dark" : "light";
 createRoot(document.getElementById("root")!).render(
   <HashRouter>
     <Suspense
