@@ -22,11 +22,20 @@ export function csvCell(value: string) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 export function crm(db: Accounts, env: Settings) {
-  async function access(shopId: string, userId: string, ownerOnly: boolean) {
+  async function access(
+    shopId: string,
+    userId: string,
+    ownerOnly: boolean,
+    exporting = false,
+  ) {
     const member = await db.membership(shopId, userId);
     if (
       !member ||
-      !entitlements(env.NODE_ENV).permits(member.shop, "customers") ||
+      (!exporting &&
+        !entitlements(env.NODE_ENV, env.PAYMENT_PROVIDER_MODE).permits(
+          member.shop,
+          "customers",
+        )) ||
       (member.role !== "SHOP_OWNER" &&
         (ownerOnly || !member.permissions.includes("customers")))
     )

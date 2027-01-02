@@ -2,7 +2,7 @@
 
 ## Local verification
 
-Use Node 22 and pnpm 12.4.2. Run `pnpm install --frozen-lockfile` and, only when .env is absent, `pnpm secrets`. Keep WHATSAPP_PROVIDER_MODE=mock. API and worker must use the same persistent DATA_ENCRYPTION_KEY. Start with `pnpm dev`. Sign in as an active [shop owner](shops.md) and [connect a mock number](whatsapp.md).
+Use Node 22 and pnpm 12.10.0. Run `pnpm install --frozen-lockfile` and, only when .env is absent, `pnpm secrets`. Keep WHATSAPP_PROVIDER_MODE=mock. API and worker must use the same persistent DATA_ENCRYPTION_KEY. Start with `pnpm dev`. Sign in as an active [shop owner](shops.md) and [connect a mock number](whatsapp.md).
 
 1. In My shops, open WhatsApp templates and choose Sync templates. Select weekend_offers and check the example name in the preview. Paused and rejected items have no selection action.
 2. Choose New template. Enter a lowercase name such as festival_offer and select a language. Try `Hello {{1}}, our {{2}} sale starts today!` with examples `Priya | winter`. Add a footer and up to three quick replies separated by |. For image, video or document headers supply a Meta sample upload handle. Use a fictitious handle only in mock mode. The preview shows the attachment type. There is no local file upload.

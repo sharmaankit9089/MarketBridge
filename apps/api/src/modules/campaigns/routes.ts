@@ -5,7 +5,7 @@ import type { Settings } from "@mb/config";
 import type { Auth } from "../auth/service.js";
 import { HttpError } from "../../error.js";
 import { campaignService } from "./service.js";
-const fields = z.strictObject({
+export const fields = z.strictObject({
   name: z.string().trim().min(1).max(100),
   templateId: z.uuid(),
   values: z.array(z.string().trim().min(1).max(150)).max(10),
@@ -18,6 +18,7 @@ const fields = z.strictObject({
     ids: z.array(z.uuid()).min(1).max(10000).optional(),
     consentStatus: z.literal("subscribed"),
   }),
+  confirmLive: z.literal(true).optional(),
   draft: z.boolean().optional(),
   scheduleAt: z.iso.datetime().optional(),
 });
@@ -40,6 +41,13 @@ export function campaignRoutes(env: Settings, auth: Auth, db: Accounts) {
       res
         .status(status)
         .json({ success: true, message: "Campaign request processed", data });
+    if (req.method === "GET" && id === "config" && !action)
+      return ok({
+        live: env.WHATSAPP_PROVIDER_MODE === "live",
+        enabled:
+          env.WHATSAPP_PROVIDER_MODE === "mock" ||
+          env.ALLOW_LIVE_CAMPAIGNS === "true",
+      });
     if (id && id !== "estimate" && !z.uuid().safeParse(id).success) throw bad();
     if (req.method === "GET") {
       const page = z.coerce
@@ -68,9 +76,11 @@ export function campaignRoutes(env: Settings, auth: Auth, db: Accounts) {
     if (!id || id === "estimate") {
       const parsed = fields.safeParse(req.body);
       if (!parsed.success || action) throw bad();
-      const { draft, scheduleAt, ...input } = parsed.data;
+      const { draft, scheduleAt, confirmLive, ...input } = parsed.data;
       if (id) return ok(await s.estimate(input, scheduleAt));
       if (!key || key.length > 128 || (draft && scheduleAt)) throw bad();
+      if (!draft && (env.WHATSAPP_PROVIDER_MODE === "live") !== !!confirmLive)
+        throw bad();
       const c = await s.save(input, key, scheduleAt, draft);
       return ok({ campaignId: c._id, status: c.status }, draft ? 201 : 202);
     }
@@ -82,10 +92,20 @@ export function campaignRoutes(env: Settings, auth: Auth, db: Accounts) {
       throw bad();
     const parsed = (
       action === "schedule"
-        ? z.strictObject({ scheduleAt: z.iso.datetime() })
-        : z.strictObject({ scheduleAt: z.never().optional() })
+        ? z.strictObject({
+            confirmLive: z.literal(true).optional(),
+            scheduleAt: z.iso.datetime(),
+          })
+        : z.strictObject({
+            confirmLive: z.literal(true).optional(),
+            scheduleAt: z.never().optional(),
+          })
     ).safeParse(req.body);
-    if (!parsed.success) throw bad();
+    if (
+      !parsed.success ||
+      (env.WHATSAPP_PROVIDER_MODE === "live") !== !!parsed.data.confirmLive
+    )
+      throw bad();
     const c = await s.get(id);
     const { name, templateId, audience, values, mediaId } = c;
     const result = await s.save(

@@ -2,7 +2,7 @@
 
 ## Local verification
 
-1. Use Node 22 and pnpm 12.4.2. For a fresh checkout run `pnpm install --frozen-lockfile` then `pnpm secrets` once. Protect the ignored .env. If one already exists, supply a persistent independent random 32-byte DATA_ENCRYPTION_KEY encoded as 64 hex digits. With ephemeral mock defaults, restarting the API invalidates old encrypted credentials. Never replace a persistent key without re-encrypting the corresponding records first.
+1. Use Node 22 and pnpm 12.10.0. For a fresh checkout run `pnpm install --frozen-lockfile` then `pnpm secrets` once. Protect the ignored .env. If one already exists, supply a persistent independent random 32-byte DATA_ENCRYPTION_KEY encoded as 64 hex digits. With ephemeral mock defaults, restarting the API invalidates old encrypted credentials. Never replace a persistent key without re-encrypting the corresponding records first.
 2. Keep WHATSAPP_PROVIDER_MODE=mock and run `pnpm dev`. Sign in as the verified owner of an [active shop](shops.md). In My shops open the shop and choose Connect WhatsApp and Authorize mock account. No Meta popup or external send occurs. Check connection, reconnect and disconnect. Confirm the onboarding steps update as the connection changes. Staff and admins cannot manage the owner's connection.
 3. Run `pnpm test`, `pnpm test:integration --no-file-parallelism`, `pnpm build` and `pnpm test:e2e --workers=1`. The integration test signs exact JSON bytes locally and covers independent accounts, failed verification, duplicates, status ordering, revocation and reconnect. It uses disposable MongoDB and queue namespaces. Unit tests inject a fake Graph transport. Browser tests use the mock provider.
 4. Registration, verification and approval instructions are in the [auth guide](authentication.md) and [shop guide](shops.md). No live provider credentials are needed in mock mode.
@@ -17,7 +17,7 @@ Health checks re-read account phone details and the available portfolio tier. An
 
 ## Meta onboarding prerequisites
 
-No Meta tenant has been connected or verified in this workspace. Use a separate authorized staging account, server and HTTPS origin. The existing production startup guard remains in force.
+No Meta tenant has been connected or verified in this workspace. Use a separate authorized staging account, server and HTTPS origin. See [production gates](GO_LIVE_CHECKLIST.md) before any live operation.
 
 1. Create a [Meta developer account](https://developers.facebook.com/) and a business app associated with the correct portfolio. Add the WhatsApp use case. In API Setup record the test messaging account ID (WABA ID) and phone number ID and add a permitted test recipient. A dashboard test token is for authorized sandbox checks only. It is not a tenant credential.
 2. Complete applicable business verification and [Tech Provider onboarding](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers). Request the applicable advanced access through App Review, including whatsapp_business_management and whatsapp_business_messaging. Check any additional requirements for business_management in the selected flow. Configure the app's domains, privacy and deletion URLs, client OAuth and allowed HTTPS origins. Prepare reviewer instructions and a recording. Sandbox access does not demonstrate approval for outside businesses.

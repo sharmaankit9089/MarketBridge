@@ -1,3 +1,4 @@
+import { startBilling } from "./billing.js";
 import { startCampaigns } from "./campaigns.js";
 import { startWhatsApp } from "./whatsapp.js";
 import { startMail } from "./mail/worker.js";
@@ -22,10 +23,12 @@ worker.on("completed", () => log.info("Diagnostic completed"));
 await worker.waitUntilReady();
 const closeMail = await startMail(db, env);
 const closeWhatsApp = await startWhatsApp(db, env);
+const closeBilling = await startBilling(db, env);
 const closeCampaigns = await startCampaigns(db, env);
 log.info("Worker ready");
 onShutdown(async () => {
   try {
+    await closeBilling();
     await closeCampaigns();
     await closeWhatsApp();
     await closeMail();

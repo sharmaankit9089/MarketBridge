@@ -39,7 +39,7 @@ const value = z.looseObject({
     .looseObject({ waba_id: id.optional(), partner_app_id: id.optional() })
     .optional(),
 });
-const envelope = z.object({
+export const envelope = z.object({
   object: z.literal("whatsapp_business_account"),
   entry: z
     .array(

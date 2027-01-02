@@ -10,6 +10,17 @@ import { startMail } from "../apps/worker/src/mail/worker.js";
 import { startWhatsApp } from "../apps/worker/src/whatsapp.js";
 import { MockEmailProvider } from "../apps/worker/src/mail/providers.js";
 import type { EmailProvider } from "../apps/worker/src/mail/providers.js";
+export const testGrant = () => ({
+  mode: "mock" as const,
+  until: new Date(Date.now() + 86400000),
+  subscriptionId: randomUUID(),
+  limits: {
+    features: ["customers", "templates", "analytics"],
+    customerLimit: 10000,
+    staffLimit: 10,
+    campaignEntitlements: true,
+  },
+});
 export async function fixture(provider?: EmailProvider, budget = 300) {
   const id = "auth_test_" + randomUUID().replaceAll("-", "");
   const env = parseEnv({
@@ -28,7 +39,8 @@ export async function fixture(provider?: EmailProvider, budget = 300) {
   const store = accounts(db.mongo);
   await store.initCustomers();
   await store.initTemplates();
-  await store.initCampaigns();await store.initBilling();
+  await store.initCampaigns();
+  await store.initBilling();
   const auth = authService(store, env);
   const closeWorker = await startMail(
     db,

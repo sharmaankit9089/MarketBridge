@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 490">
+<defs>
+<linearGradient id="s" x2=".3" y2="1"><stop stop-color="#d5d7ff"/><stop offset="1" stop-color="#f8ebff"/></linearGradient>
+<linearGradient id="g" x2=".7" y2="1"><stop stop-color="#2d286d"/><stop offset="1" stop-color="#6662b3"/></linearGradient>
+<linearGradient id="wall" x2=".25" y2="1"><stop stop-color="#ffb78a"/><stop offset=".65" stop-color="#ffe2bb"/></linearGradient>
+<g id="a"><path d="M0 0h36l-5 55q-21 25-42 0Z" fill="#5c54e9"/><path d="M-11 55h42q-21 25-42 0" fill="#3933ac"/><path d="M36 0h36v55q-21 25-41 0Z" fill="#fffaf0"/><path d="M31 55h41q-21 25-41 0" fill="#e6e2ff"/></g>
+<g id="plant"><path stroke="#175350" stroke-width="4" d="M0 0v-65m0 56-26-26M0-20l23-29"/><path fill="#178573" d="M0-33Q-28-62 0-98Q22-55 0-33M-4-14Q-49-12-45-60Q-11-55-4-14"/><path fill="#50b293" d="M2-18Q0-67 44-71Q43-26 2-18"/><path d="M-27-5H27L18 39H-18Z" fill="#f17d56"/><path d="M-27 0H27" stroke="#ffb089" stroke-width="10"/></g>
+<g id="flower"><path d="M0 0l2 46" stroke="#6aa177" stroke-width="3"/><path d="M0 37q-19-2-16-20Q0 19 0 37M1 28q-1-14 15-15Q17 26 1 28" fill="#5ea27f"/><g fill="currentColor"><circle cy="-9" r="8"/><circle cx="9" cy="-3" r="8"/><circle cx="5" cy="8" r="8"/><circle cx="-6" cy="7" r="8"/><circle cx="-9" cy="-4" r="8"/></g><circle r="6" fill="#ffdc75"/></g>
+<g id="flowers"><use href="#flower" x="7" y="13" color="#fc855e"/><use href="#flower" x="35" y="1" color="#ffa5bc"/><use href="#flower" x="61" y="13" color="#f87455"/><path fill="#ffda91" d="M-1 45H71L62 78H8Z"/></g>
+</defs>
+<path fill="url(#s)" d="M74 413C4 313 24 150 133 85S388-6 497 96s128 246-6 318Z"/>
+<circle cx="427" cy="105" r="48" fill="#ffda86"/>
+<path d="M72 154q8-18 29-14q24-36 49 1q30-4 35 13m195-67q9-18 26-10q16-31 40-3q19-1 24 13" fill="#fff" opacity=".86"/>
+<path d="M48 411V239h43v-50h52v224m340 0V175h48v70h30v168" fill="#c1c2f6"/>
+<path d="M56 257h23m-23 30h23m430-76h10m-10 26h10m8 27h20m-20 31h20" stroke="#efeaff" stroke-width="12"/>
+<ellipse cx="296" cy="421" rx="274" ry="19" fill="#d4d6fc"/>
+<rect x="110" y="131" width="372" height="281" rx="6" fill="url(#wall)"/>
+<path fill="#ed976c" d="M482 131l26 24v254h-26z"/>
+<path fill="url(#g)" d="M134 232h175v140H134zm207 0h117v182H341z"/>
+<path stroke="#ffbd89" stroke-width="5" d="M219 236v132m-87-65h180M392 235v176"/>
+<path d="M152 253l-13 23m42-22-37 62m285-65-30 55" stroke="#c9d2ff" stroke-width="10" opacity=".24"/>
+<rect x="386" y="287" width="57" height="26" rx="4" fill="#ffdc95" transform="rotate(-8 414 300)"/>
+<text x="414" y="304" transform="rotate(-8 414 300)" font-family="Arial" font-weight="700" font-size="12" text-anchor="middle" fill="#43377d" letter-spacing="1">OPEN</text>
+<circle cx="405" cy="342" r="5" fill="#ffdc95"/>
+<rect x="99" y="114" width="394" height="65" rx="8" fill="#393395"/>
+<rect x="105" y="120" width="382" height="52" rx="6" stroke="#817cef" fill="none" stroke-width="2"/>
+<text x="296" y="156" font-family="Georgia" font-style="italic" font-size="36" text-anchor="middle" fill="white">Bloom &amp; Co.</text>
+<g transform="translate(100 177) scale(1.09 1)"><use href="#a"/><use href="#a" x="72"/><use href="#a" x="144"/><use href="#a" x="216"/><use href="#a" x="288"/><path d="M360 0l16 54q-7 19-16 0Z" fill="#37339c"/></g>
+<use href="#flowers" x="150" y="308"/><use href="#flowers" x="226" y="308"/>
+<rect x="126" y="359" width="190" height="17" rx="5" fill="#ed875d"/>
+<path d="M104 412h388M321 422h155" stroke="#8a87ca" stroke-width="12" stroke-linecap="round"/>
+<use href="#plant" transform="translate(96 371) scale(1.4)"/><use href="#plant" transform="translate(503 375) scale(1.18)"/>
+<rect x="166" y="379" width="118" height="50" rx="5" fill="#ae573e"/><path d="M172 388h106m-106 15h106m-106 15h106" stroke="#df8b53" stroke-width="11"/>
+<use href="#flowers" transform="translate(185 337) scale(.56)"/><use href="#flowers" transform="translate(232 336) scale(.56)"/>
+<path d="M316 40v24m-12-12h24m181 64v18m-9-9h18M70 192v18m-9-9h18" stroke="#6459e7" fill="none" stroke-width="4" stroke-linecap="round"/>
+</svg>

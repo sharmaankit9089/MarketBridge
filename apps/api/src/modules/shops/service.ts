@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Settings } from "@mb/config";
+import { limits } from "@mb/billing";
 import type { Accounts, Account, Shop, Staff, Transaction } from "@mb/database";
 import { capabilities, type Business } from "@mb/shared";
 import { HttpError } from "../../error.js";
@@ -25,7 +26,19 @@ type Query = {
 };
 type Access = "manage" | "profile" | "support";
 export function shopService(db: Accounts, env: Settings) {
-  const policy = entitlements(env.NODE_ENV);
+  const policy = entitlements(env.NODE_ENV, env.PAYMENT_PROVIDER_MODE);
+  function publicShop(shop: Shop) {
+    const row = { ...shop };
+    if (shop.billing)
+      row.subscriptionStatus =
+        shop.billing.mode === env.PAYMENT_PROVIDER_MODE &&
+        shop.billing.until > new Date()
+          ? "active"
+          : "inactive";
+    delete row.billing;
+    delete row.override;
+    return row;
+  }
   async function directory(
     actor: Account,
     { page, q, status, onboarding }: Query,
@@ -39,7 +52,7 @@ export function shopService(db: Accounts, env: Settings) {
     const filter = isAdmin
       ? {
           ...(status ? { status } : {}),
-          ...(onboarding ? { onboardingStatus: onboarding } : {}),
+
           ...(term
             ? {
                 $or: ["name", "publicId", "email", "phone"].map((key) => ({
@@ -57,12 +70,90 @@ export function shopService(db: Accounts, env: Settings) {
             },
           ],
         };
-    const shops = await db.shops
-      .find(filter)
-      .sort({ createdAt: -1, _id: 1 })
-      .skip((page - 1) * 20)
-      .limit(20)
+    // Calculate the next step from current records before filtering and paging.
+    const [result] = await db.shops
+      .aggregate<{ shops: Shop[]; counts: { n: number }[] }>([
+        { $match: filter },
+        { $sort: { createdAt: -1, _id: 1 } },
+        {
+          $lookup: {
+            from: db.whatsapp.collectionName,
+            localField: "_id",
+            foreignField: "shopId",
+            pipeline: [
+              {
+                $match: {
+                  mode: env.WHATSAPP_PROVIDER_MODE,
+                  status: "connected",
+                  $or: [
+                    { expiresAt: null },
+                    { expiresAt: { $gt: new Date() } },
+                  ],
+                },
+              },
+              { $project: { _id: 1 } },
+              { $limit: 1 },
+            ],
+            as: "connections",
+          },
+        },
+        {
+          $lookup: {
+            from: db.qr.collectionName,
+            localField: "_id",
+            foreignField: "shopId",
+            let: { ids: "$connections._id" },
+            pipeline: [
+              { $match: { $expr: { $in: ["$connectionId", "$$ids"] } } },
+              { $project: { _id: 1 } },
+              { $limit: 1 },
+            ],
+            as: "codes",
+          },
+        },
+        {
+          $set: {
+            onboardingStatus: {
+              $switch: {
+                branches: [
+                  { case: { $eq: ["$status", "pending"] }, then: "approval" },
+                  {
+                    case: {
+                      $not: [
+                        {
+                          $and: [
+                            {
+                              $eq: ["$billing.mode", env.PAYMENT_PROVIDER_MODE],
+                            },
+                            { $gt: ["$billing.until", "$$NOW"] },
+                          ],
+                        },
+                      ],
+                    },
+                    then: "subscription",
+                  },
+                  {
+                    case: { $eq: [{ $size: "$connections" }, 0] },
+                    then: "whatsapp",
+                  },
+                  { case: { $eq: [{ $size: "$codes" }, 0] }, then: "qr" },
+                ],
+                default: "ready",
+              },
+            },
+          },
+        },
+        { $unset: ["connections", "codes"] },
+        ...(onboarding ? [{ $match: { onboardingStatus: onboarding } }] : []),
+        {
+          $facet: {
+            shops: [{ $skip: (page - 1) * 20 }, { $limit: 20 }],
+            counts: [{ $count: "n" }],
+          },
+        },
+      ])
       .toArray();
+    const shops = result?.shops ?? [];
     const invitations = isAdmin
       ? []
       : await db.staff
@@ -92,9 +183,9 @@ export function shopService(db: Accounts, env: Settings) {
           ])
           .toArray();
     return {
-      shops,
+      shops: shops.map(publicShop),
       invitations,
-      total: await db.shops.countDocuments(filter),
+      total: result?.counts[0]?.n ?? 0,
       page,
     };
   }
@@ -139,13 +230,13 @@ export function shopService(db: Accounts, env: Settings) {
         : [],
     ]);
     return {
-      shop,
+      shop: publicShop(shop),
       role: isAdmin ? "SUPER_ADMIN" : member!.role,
       permissions,
       canCampaign:
         permissions.includes("campaigns") && policy.permits(shop, "campaigns"),
       steps: onboarding(
-        shop,
+        publicShop(shop),
         shop.integrationStatus === "connected" &&
           !!(await db.qr.findOne({ shopId: shop._id })),
       ),
@@ -248,6 +339,18 @@ export function shopService(db: Accounts, env: Settings) {
         { shopId: id, email, status: "invited", expiresAt: { $lte: now } },
         { session },
       );
+      const staffLimit = limits(shop, env.PAYMENT_PROVIDER_MODE)?.staffLimit;
+      if (
+        staffLimit === undefined ||
+        (await db.staff.countDocuments(
+          {
+            shopId: id,
+            $or: [{ status: "active" }, { expiresAt: { $gt: now } }],
+          },
+          { session },
+        )) >= staffLimit
+      )
+        throw new HttpError(409, "STAFF_LIMIT", "Plan staff limit reached");
       await db.staff.insertOne(
         {
           _id: memberId,
@@ -303,6 +406,14 @@ export function shopService(db: Accounts, env: Settings) {
         { session },
       );
       if (!shop) throw denied();
+      const max = limits(shop, env.PAYMENT_PROVIDER_MODE)?.staffLimit ?? 0;
+      if (
+        (await db.staff.countDocuments(
+          { shopId: shop._id, status: "active" },
+          { session },
+        )) > max
+      )
+        throw denied();
       await db.record(
         session,
         shop._id,

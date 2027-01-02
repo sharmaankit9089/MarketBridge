@@ -7,7 +7,7 @@ import type { Auth } from "../auth/service.js";
 import { HttpError } from "../../error.js";
 import { shopService } from "./service.js";
 const page = z.coerce.number().int().min(1).max(100000).default(1);
-const query = z.strictObject({
+export const query = z.strictObject({
   page,
   q: z.string().trim().max(100).optional(),
   status: shopStatus.optional(),
@@ -35,6 +35,16 @@ function parse<T>(schema: z.ZodType<T>, data: unknown) {
 export function shopRoutes(env: Settings, auth: Auth, store: Accounts) {
   const router = Router(),
     service = shopService(store, env);
+  router.use((req, _res, next) => {
+    if (
+      req.method !== "GET" &&
+      (!env.CORS_ORIGINS.includes(req.get("Origin") ?? "") ||
+        req.get("X-MarketBridge") !== "1" ||
+        !req.is("application/json"))
+    )
+      throw new HttpError(403, "FORBIDDEN", "Request denied");
+    next();
+  });
   const user = (req: Request) =>
     auth.authenticate(req.headers.authorization).then((a) => a.user);
   const id = (req: Request, key = "id") => parse(z.uuid(), req.params[key]);

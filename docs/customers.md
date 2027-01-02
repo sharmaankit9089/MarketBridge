@@ -2,7 +2,7 @@
 
 ## Local walkthrough
 
-1. Use Node 22 and pnpm 12.4.2. Run `pnpm install --frozen-lockfile`. Only on a fresh checkout without .env, run `pnpm secrets`. The API and worker need the **same persistent DATA_ENCRYPTION_KEY** (32 random bytes in hex). Keep existing keys. Per-process temporary keys cannot decrypt another process's messages.
+1. Use Node 22 and pnpm 12.10.0. Run `pnpm install --frozen-lockfile`. Only on a fresh checkout without .env, run `pnpm secrets`. The API and worker need the **same persistent DATA_ENCRYPTION_KEY** (32 random bytes in hex). Keep existing keys. Per-process temporary keys cannot decrypt another process's messages.
 2. Keep WHATSAPP_PROVIDER_MODE=mock and API_URL=http://localhost:5000. Run `pnpm dev`. Use the [account](authentication.md), [shop approval](shops.md) and [mock connection](whatsapp.md) guides. Sign in as the verified owner of an active shop and open [My shops](http://localhost:5173/#/shops).
 3. Choose Generate QR code. Check the business name, optional logo, connected number and message. Download PNG and SVG. Use Print standee / Save PDF to print only the branded panel. Mock numbers and localhost URLs are for local verification only. Do not publish them. A phone cannot reach the development machine via localhost.
 4. Regenerate the code and confirm. Old URLs become invalid and the new count starts at zero. Refresh scans to read the current count. Disconnecting invalidates the code. After changing your business name or number, regenerate and replace printed copies.

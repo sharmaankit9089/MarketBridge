@@ -1,4 +1,4 @@
-import {billingStore} from "./billing.js"
+import { billingStore } from "./billing.js";
 import { campaignStore } from "./campaigns.js";
 import { templateStore } from "./templates.js";
 import { customerStore } from "./customers.js";
@@ -62,7 +62,7 @@ export function accounts(connection: Connection) {
   const campaigns = campaignStore(connection);
   const catalog = templateStore(connection);
   const crm = customerStore(connection);
-  const billing=billingStore(connection)
+  const billing = billingStore(connection);
   const wa = whatsAppStore(connection);
   const shops = shopStore(connection);
   const db = connection.db!;
@@ -70,7 +70,8 @@ export function accounts(connection: Connection) {
   const mail = db.collection<Delivery>("emailDeliveries");
   async function init() {
     await Promise.all([
-      billing.initBilling(),campaigns.initCampaigns(),
+      billing.initBilling(),
+      campaigns.initCampaigns(),
       catalog.initTemplates(),
       crm.initCustomers(),
       shops.initShops(),
@@ -104,7 +105,8 @@ export function accounts(connection: Connection) {
     );
   }
   return {
-    ...billing,...campaigns,
+    ...billing,
+    ...campaigns,
     ...catalog,
     ...crm,
     ...wa,

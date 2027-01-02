@@ -1,3 +1,4 @@
+import { allowed } from "@mb/billing";
 import type { Settings } from "@mb/config";
 import type { Accounts, Shop, Staff } from "@mb/database";
 import { HttpError } from "../../error.js";
@@ -5,15 +6,16 @@ import { HttpError } from "../../error.js";
 export interface Entitlements {
   permits(shop: Shop, permission: Staff["permissions"][number]): boolean;
 }
-export function entitlements(mode: Settings["NODE_ENV"]): Entitlements {
-  // Development grants features without creating a fictitious paid subscription.
-  const development = mode === "development" || mode === "test";
+export function entitlements(
+  mode: Settings["NODE_ENV"],
+  billing: Settings["PAYMENT_PROVIDER_MODE"] = "mock",
+): Entitlements {
   return {
     permits: (shop, permission) =>
-      shop.status === "active" &&
-      (permission === "profile" ||
-        shop.subscriptionStatus === "active" ||
-        development),
+      allowed(shop, permission, {
+        NODE_ENV: mode,
+        PAYMENT_PROVIDER_MODE: billing,
+      }),
   };
 }
 export async function requireCampaignAccess(

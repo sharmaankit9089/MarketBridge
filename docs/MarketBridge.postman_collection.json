@@ -1,0 +1,1403 @@
+{
+  "info": {
+    "name": "MarketBridge local templates",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "Check live",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health/live",
+        "header": []
+      }
+    },
+    {
+      "name": "Check ready",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health/ready",
+        "header": []
+      }
+    },
+    {
+      "name": "Read active plans",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/pricing",
+        "header": []
+      }
+    },
+    {
+      "name": "Read tenant overview or admin tab",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "register",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "forgot-password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/forgot-password",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "resend-verification",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/resend-verification",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Verify email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verify-email",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Reset password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/reset-password",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{value}}\",\n  \"newPassword\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Rotate session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Current profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "List sessions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/sessions",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "End session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Revoke session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/sessions/{{id}}/revoke",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Change password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/change-password",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Admin account status",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/accounts/{{id}}/status",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"active\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Mail delivery callback",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/brevo/events",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{brevo}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event\": \"{{value}}\",\n  \"message-id\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Shop directory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create shop",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"category\": \"{{value}}\",\n  \"publicId\": \"{{value}}\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"{{value}}\",\n  \"address\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Platform support or audit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/platform/{{kind}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Accept invitation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/invitations/{{invite}}/accept",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Shop detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Update shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/shops/{{id}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"category\": \"{{value}}\",\n  \"publicId\": \"{{value}}\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"{{value}}\",\n  \"address\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Invite staff",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/staff",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"permissions\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Set staff permissions",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/shops/{{id}}/staff/{{member}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"permissions\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Remove staff",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/shops/{{id}}/staff/{{member}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Open ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/support",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subject\": \"{{value}}\",\n  \"body\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Resolve ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/support/{{ticket}}/resolve",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reply\": \"{{value}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Admin shop transition",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/status",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"approve\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Scan QR code",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/q/{{code}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Get QR code",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}/qr",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rotate QR code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/qr",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Search contacts or export base64 file",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}/customers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Customer history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}/customers/{{target}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Replace tags",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/shops/{{id}}/customers/{{target}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tags\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Remove contact",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/shops/{{id}}/customers/{{target}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Connection summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}/whatsapp",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WhatsApp start",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/whatsapp/start",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "WhatsApp complete",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/whatsapp/complete",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"state\": \"{{value}}\",\n  \"code\": \"{{value}}\",\n  \"wabaId\": \"{{value}}\",\n  \"coexistence\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "WhatsApp health",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/whatsapp/health",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "WhatsApp disconnect",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/whatsapp/disconnect",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Template library",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shops/{{id}}/templates",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Templates sync",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/templates/sync",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Templates draft",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/templates/draft",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"language\": \"en\",\n  \"body\": \"{{value}}\",\n  \"examples\": [],\n  \"footer\": \"{{value}}\",\n  \"header\": \"NONE\",\n  \"mediaHandle\": \"{{value}}\",\n  \"buttons\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Templates select",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/templates/select",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{id}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Templates submit",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shops/{{id}}/templates/submit",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{id}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Read delivery mode",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/campaigns/config?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "List campaigns",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/campaigns?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Estimate audience and cost",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/campaigns/estimate?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"templateId\": \"{{id}}\",\n  \"values\": [],\n  \"audience\": {\n    \"consentStatus\": \"subscribed\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Create draft or launch campaign",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/campaigns?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{Idempotency-Key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{value}}\",\n  \"templateId\": \"{{id}}\",\n  \"values\": [],\n  \"audience\": {\n    \"consentStatus\": \"subscribed\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Read campaign",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/campaigns/{{id}}?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delivery metrics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/campaigns/{{id}}/analytics?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recipient page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/campaigns/{{id}}/recipients?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cancel campaign",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/campaigns/{{id}}/cancel?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Launch draft",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/campaigns/{{id}}/launch?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{Idempotency-Key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Schedule draft",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/campaigns/{{id}}/schedule?shopId={{shopId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{Idempotency-Key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduleAt\": \"{{scheduleAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Read shop or platform billing",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/billing",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Execute billing command",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/billing",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "X-MarketBridge",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"plan\",\n  \"plan\": {\n    \"name\": \"{{value}}\",\n    \"description\": \"{{value}}\",\n    \"priceInPaise\": 100,\n    \"features\": [],\n    \"campaignEntitlements\": false,\n    \"customerLimit\": 1,\n    \"staffLimit\": 0\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Verify callback challenge",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/webhooks/whatsapp?hub.mode={{hub.mode}}&hub.verify_token={{hub.verify_token}}&hub.challenge={{hub.challenge}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Accept signed Meta events",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/whatsapp",
+        "header": [
+          {
+            "key": "X-Hub-Signature-256",
+            "value": "{{X-Hub-Signature-256}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"object\": \"whatsapp_business_account\",\n  \"entry\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Accept signed billing event",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/razorpay",
+        "header": [
+          {
+            "key": "X-Razorpay-Event-Id",
+            "value": "{{X-Razorpay-Event-Id}}"
+          },
+          {
+            "key": "X-Razorpay-Signature",
+            "value": "{{X-Razorpay-Signature}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event\": \"{{value}}\",\n  \"payload\": {}\n}"
+        }
+      }
+    }
+  ]
+}

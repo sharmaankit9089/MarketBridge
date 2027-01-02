@@ -107,7 +107,10 @@ export async function templates(
   const member = await db.membership(shopId, userId);
   if (
     !member ||
-    !entitlements(env.NODE_ENV).permits(member.shop, "templates") ||
+    !entitlements(env.NODE_ENV, env.PAYMENT_PROVIDER_MODE).permits(
+      member.shop,
+      "templates",
+    ) ||
     (member.role !== "SHOP_OWNER" && !member.permissions.includes("templates"))
   )
     throw denied();

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { fixture } from "../auth-fixture.js";
+import { fixture, testGrant } from "../auth-fixture.js";
 test("active owner authorizes, checks, reconnects and disconnects a mock account", async ({
   page,
 }) => {
@@ -35,7 +35,8 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
       timezone: "Asia/Kolkata",
       language: "en",
       status: "active",
-      subscriptionStatus: "inactive",
+      billing: testGrant(),
+      subscriptionStatus: "active",
       integrationStatus: "disconnected",
       onboardingStatus: "subscription",
       createdAt: new Date(),
@@ -54,11 +55,13 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await click("Sign in");
     await page.getByRole("link", { name: "My shops" }).click();
     await click("Open shop");
+    await click("WhatsApp Integration");
     await click("Connect WhatsApp");
     await click("Authorize mock account");
     await expect(
       page.getByText("Mock mode · connected", { exact: true }),
     ).toBeVisible();
+    await click("WhatsApp Templates");
     await click("Sync templates");
     await expect(
       page.getByText("MARKETING · APPROVED", { exact: true }),
@@ -77,6 +80,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await expect(
       page.getByText("MARKETING · PENDING", { exact: true }),
     ).toBeVisible();
+    await click("QR Codes");
     await click("Generate QR code");
     const preview = page.getByRole("img", { name: "WhatsApp QR preview" });
     await expect(preview).toBeVisible();
@@ -143,6 +147,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
         { timeout: 20000 },
       )
       .toBe(1);
+    await click("Customers");
     await click("Refresh customers");
     await click("Asha");
     await expect(page.getByText("Marketing consent history")).toBeVisible();
@@ -150,6 +155,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await page.getByLabel("Tags, separated by commas").fill("Regular");
     await click("Save tags");
     await expect(page.getByRole("cell", { name: "Regular" })).toBeVisible();
+    await click("Broadcast Campaigns");
     await click("New campaign");
     await page.getByLabel("Campaign name").fill("Friday sale");
     await click("Continue campaign");
@@ -167,6 +173,8 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     await expect(
       page.locator("article").filter({ hasText: "Friday sale" }),
     ).toContainText("CANCELLED");
+    await click("Customers");
+    await click("Asha");
     for (const format of ["CSV", "Excel"]) {
       const responsePromise = page.waitForResponse(
         (response) =>
@@ -185,6 +193,7 @@ test("active owner authorizes, checks, reconnects and disconnects a mock account
     page.once("dialog", (dialog) => dialog.accept());
     await click("Delete customer");
     await expect(page.getByText(/No customers yet/)).toBeVisible();
+    await click("WhatsApp Integration");
     await click("Check connection");
     await click("Reconnect WhatsApp");
     await click("Authorize mock account");

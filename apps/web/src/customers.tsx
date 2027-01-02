@@ -298,6 +298,22 @@ export function CustomerPanel({
         </div>
       </form>
       {error && <p role="alert">{error}</p>}
+      {owner && (
+        <div>
+          <button
+            disabled={busy}
+            onClick={() => void perform(() => download("csv"))}
+          >
+            Export CSV
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => void perform(() => download("xlsx"))}
+          >
+            Export Excel
+          </button>
+        </div>
+      )}
       {data &&
         (!data.total ? (
           <p className="my-6 text-slate-600">
@@ -422,22 +438,6 @@ export function CustomerPanel({
             >
               Next page
             </button>
-            {owner && (
-              <div>
-                <button
-                  disabled={busy}
-                  onClick={() => void perform(() => download("csv"))}
-                >
-                  Export CSV
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => void perform(() => download("xlsx"))}
-                >
-                  Export Excel
-                </button>
-              </div>
-            )}
           </>
         ))}
     </section>

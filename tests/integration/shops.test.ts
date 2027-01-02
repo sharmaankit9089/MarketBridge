@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { fixture } from "../auth-fixture.js";
+import { fixture, testGrant } from "../auth-fixture.js";
 import {
   requireCampaignAccess,
   entitlements,
@@ -51,6 +51,19 @@ it("isolates shop data, staff, tickets, audit events and campaign entitlements",
         .set("X-MarketBridge", "1")
         .send(body);
     await client.get(root).expect(401);
+    await client
+      .post(root)
+      .auth(a.token, { type: "bearer" })
+      .set("Origin", "https://untrusted.example")
+      .set("X-MarketBridge", "1")
+      .send(profile)
+      .expect(403);
+    await client
+      .post(root)
+      .auth(a.token, { type: "bearer" })
+      .set("Origin", f.env.APP_URL)
+      .send(profile)
+      .expect(403);
     await send(a.token, "", { ...profile, ownerId: b.id }).expect(400);
     const A = (await send(a.token, "", profile).expect(201)).body.data._id;
     await send(b.token, "", profile).expect(409);
@@ -61,6 +74,22 @@ it("isolates shop data, staff, tickets, audit events and campaign entitlements",
         name: "Second Business",
       }).expect(201)
     ).body.data._id;
+    const dashboard = (token: string, path = "") =>
+      client.get("/api/v1/dashboard" + path).auth(token, { type: "bearer" });
+    await dashboard(a.token).expect(403);
+    await dashboard(b.token, "?shopId=" + A).expect(403);
+    expect(
+      (await dashboard(a.token, "?shopId=" + A).expect(200)).body.data.metrics[
+        "QR scans"
+      ],
+    ).toBe(0);
+    for (const tab of [
+      "overview",
+      "campaigns",
+      "integrations",
+      "subscriptions",
+    ])
+      await dashboard(admin, "?tab=" + tab).expect(200);
     const left = "/" + A,
       right = "/" + B;
     expect(
@@ -86,6 +115,8 @@ it("isolates shop data, staff, tickets, audit events and campaign entitlements",
     for (const path of [left, right])
       await send(admin, path + "/status", { action: "approve" }).expect(200);
     await send(admin, left + "/status", { action: "approve" }).expect(409);
+    for (const _id of [A, B])
+      await store.shops.updateOne({ _id }, { $set: { billing: testGrant() } });
     await send(
       a.token,
       left,

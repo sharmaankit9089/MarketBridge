@@ -95,9 +95,11 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await fill("Phone", "9876543210");
     await fill("Address", "Delhi, India");
     await click("Create shop");
+    await click("Notifications");
     await expect(
       page.getByText("Profile submitted for approval."),
     ).toBeVisible();
+    await click("Help and Support");
     await fill("Subject", "Approval status");
     await fill("Request", "When will my review finish?");
     await click("Send request");
@@ -109,6 +111,19 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await fill("Password", f.env.SUPER_ADMIN_PASSWORD!);
     await click("Sign in");
     await page.getByRole("link", { name: "Manage businesses" }).click();
+    for (const name of [
+      "Integration Health",
+      "Subscriptions",
+      "Campaign Monitoring",
+      "Platform Settings",
+      "Payments",
+      "Support Tickets",
+    ]) {
+      await click(name);
+      await expect(page.locator(".desk>header strong")).toHaveText(name);
+      await expect(page.locator(".shops section").first()).toBeVisible();
+    }
+    await click("Businesses");
     await click("Open shop");
     await page.getByRole("button", { name: /approve shop/i }).click();
     await expect(
@@ -119,6 +134,52 @@ test("owner creates shop and requests approval, admin approves and resolves tick
     await expect(page.getByText("Ready for setup")).toBeVisible();
     await click("Audit log");
     await expect(page.getByText(/shop\.approve/)).toBeVisible();
+    await click("Subscription Plans");
+    await page.getByText("Create a monthly plan", { exact: true }).click();
+    await fill("Plan name", "Starter");
+    await fill("Plan description", "Monthly access");
+    await click("Publish plan");
+    await expect(
+      page.getByRole("button", { name: "Archive Starter" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Account", exact: true }).click();
+    await click("Sign out");
+    await fill("Email address", email);
+    await fill("Password", password);
+    await click("Sign in");
+    await page.getByRole("link", { name: "My shops" }).click();
+    await click("Open shop");
+    await expect(page.getByText("Total customers")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(
+      page.getByRole("navigation", { name: "Shop navigation" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    for (const name of ["Settings", "Team", "Analytics", "Overview"]) {
+      await click(name);
+      await expect(page.locator(".desk>header strong")).toHaveText(name);
+    }
+    await click("Subscription and Billing");
+    await click("Choose Starter");
+    await click("Authorize mock payment");
+    await expect(page.getByText(/Starter v1 · active/)).toBeVisible();
+    await click("Simulate failed payment");
+    await expect(page.getByText(/Payment failed\./)).toBeVisible();
+    await click("Simulate renewal");
+    await expect(page.getByText(/Starter v1 · active/)).toBeVisible();
+    await click("Simulate expiry");
+    await expect(page.getByText(/Starter v1 .*expired/)).toBeVisible();
+    await click("Customers");
+    await expect(
+      page.getByRole("button", { name: "Export CSV" }),
+    ).toBeVisible();
+    const download = page.waitForEvent("download", { timeout: 15000 });
+    await click("Export CSV");
+    expect((await download).suggestedFilename()).toBe("customers.csv");
   } finally {
     server.close();
     await f.close();

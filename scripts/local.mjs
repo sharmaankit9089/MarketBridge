@@ -84,6 +84,14 @@ async function waitFor(check, label) {
 }
 async function main() {
   if (
+    ci &&
+    (env.NODE_ENV !== "development" ||
+      env.EMAIL_PROVIDER_MODE !== "mock" ||
+      env.WHATSAPP_PROVIDER_MODE !== "mock" ||
+      env.PAYMENT_PROVIDER_MODE !== "mock")
+  )
+    throw Error("Verification requires local mock providers");
+  if (
     env.NODE_ENV !== "development" ||
     env.MONGODB_URI !==
       "mongodb://127.0.0.1:27017/marketbridge?replicaSet=rs0&directConnection=true" ||
@@ -94,8 +102,10 @@ async function main() {
   const win = process.platform === "win32";
   const mongo = resolve(".local/mongo-8.0.40/bin/mongod");
   const redis = resolve(".local/redis-7.4.11/redis-server.exe");
-  await mkdir(".local/data/mongo", { recursive: true });
-  await mkdir(".local/data/redis", { recursive: true });
+  const storage = ci ? "verification" : "data";
+  const root = resolve(".local", storage);
+  await mkdir(resolve(root, "mongo"), { recursive: true });
+  await mkdir(resolve(root, "redis"), { recursive: true });
   start(
     win ? "wsl.exe" : existsSync(mongo) ? mongo : "mongod",
     [
@@ -106,8 +116,9 @@ async function main() {
             "--exec",
             "bash",
             "-c",
-            'set -eu; cd ~/.local/share/marketbridge; mkdir -p data; cd data; exec ../mongo-8.0.40/bin/mongod "$@"',
+            'set -eu; cd ~/.local/share/marketbridge; mkdir -p "$1"; cd "$1"; shift; exec ../mongo-8.0.40/bin/mongod "$@"',
             "mongod",
+            storage,
           ]
         : []),
       "--bind_ip",
@@ -124,7 +135,7 @@ async function main() {
       "mongod.log",
       "--logappend",
     ],
-    ".local/data/mongo",
+    resolve(root, "mongo"),
   );
   start(
     win && existsSync(redis) ? redis : "redis-server",
@@ -142,7 +153,7 @@ async function main() {
       "--loglevel",
       "warning",
     ],
-    ".local/data/redis",
+    resolve(root, "redis"),
   );
   await waitFor(async () => {
     const client = new MongoClient(
@@ -198,7 +209,14 @@ async function main() {
     );
     for (const args of [
       ["exec", "tsx", "scripts/seed.ts"],
-      ["exec", "vitest", "run", "tests/integration", "--no-file-parallelism"],
+      [
+        "exec",
+        "vitest",
+        "run",
+        "tests/integration",
+        "--no-file-parallelism",
+        "--disableConsoleIntercept",
+      ],
       ["test:e2e", "--workers=1"],
     ]) {
       const result = await new Promise((ok, fail) => {

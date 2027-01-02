@@ -36,6 +36,7 @@ export type Price = {
   source: string;
 };
 export type Campaign = CampaignInput & {
+  deliveryMode?: "mock" | "live";
   _id: string;
   shopId: string;
   actorId: string;

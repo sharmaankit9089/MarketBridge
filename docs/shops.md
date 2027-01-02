@@ -16,6 +16,6 @@ After [account verification](authentication.md), sign in and select [My shops](h
 - shops uses a UUID as tenant ID, unique indexes on ownerId and publicId and a status/creation index. A URL selects a shop. Ownership and membership authorize access.
 - shopMemberships has unique shopId/email pairs, account and invitation indexes and a TTL on unaccepted invitations. Acceptance checks expiry synchronously. The worker rechecks the invitation, owner and shop before sending.
 - supportTickets, notifications and auditLogs are scoped by shopId and indexed by time. Mutations commit with audit entries. Owners see their latest 50 notifications. Detail views show the latest 100 tickets or activity entries. Platform feeds and directory pages show 20 entries at a time.
-- Pending shops require approval. Active shops can be suspended and reactivated. Unpaid feature checks are allowed only in development and test. Production paid capabilities require an active subscription. Billing, WhatsApp and QR onboarding steps remain pending until their respective checkpoints.
+- Pending shops require approval. Active shops can be suspended and reactivated. Paid capabilities require active entitlements or a time-limited authorized override. Use a mock subscription locally before connecting WhatsApp and generating a QR code.
 
 Run `pnpm test:integration` with MongoDB, Redis and the diagnostic worker running. Use `pnpm test:e2e` after building. Authentication and shop tests use isolated databases and queues.

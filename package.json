@@ -2,11 +2,12 @@
   "name": "marketbridge",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
+    "docs:api": "tsx scripts/api-docs.mjs",
     "libs": "pnpm -r --filter \"./packages/*\" build",
     "setup:local": "node scripts/setup-local.mjs",
     "dev": "pnpm setup:local && pnpm libs && node scripts/local.mjs",
@@ -30,7 +31,7 @@
     "@playwright/test": "^1.56.0",
     "@types/node": "^22.18.0",
     "@types/supertest": "^6.0.3",
-    "bullmq": "^5.65.0",
+    "bullmq": "6.9.13",
     "eslint": "^9.39.0",
     "mongodb": "7.9.1",
     "prettier": "^3.7.0",

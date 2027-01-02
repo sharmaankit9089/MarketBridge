@@ -5,13 +5,13 @@ import type { Accounts } from "@mb/database";
 import type { Auth } from "../auth/service.js";
 import { HttpError } from "../../error.js";
 import { crm } from "./service.js";
-const tag = z
+export const tag = z
   .string()
   .trim()
   .min(1)
   .max(40)
   .regex(/^[^,\r\n]+$/);
-const query = z.strictObject({
+export const query = z.strictObject({
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   consentStatus: z.enum(["subscribed", "unknown", "opted_out"]).optional(),
@@ -45,6 +45,7 @@ export function customerRoutes(env: Settings, auth: Auth, db: Accounts) {
       id,
       user._id,
       area === "qr" || req.method === "DELETE" || !!req.query.format,
+      get && !target && area !== "qr" && !!req.query.format,
     );
     const ok = (data: unknown) =>
       res.json({ success: true, message: "Operation successful", data });

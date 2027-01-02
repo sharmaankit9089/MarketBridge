@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Waypoints, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 const base =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5000/api/v1";
@@ -16,7 +16,9 @@ const envelope = z.object({
   success: z.boolean(),
   message: z.string().optional(),
   data: z.unknown().optional(),
-  error: z.object({ message: z.string() }).optional(),
+  error: z
+    .object({ code: z.string().optional(), message: z.string() })
+    .optional(),
 });
 async function request(
   path: string,
@@ -39,11 +41,15 @@ async function request(
       body: body ? JSON.stringify(body) : undefined,
     },
   );
-  if (result.status === 401 && retry) {
+  const response = envelope.parse(await result.json());
+  if (
+    result.status === 401 &&
+    retry &&
+    response.error?.code === "UNAUTHORIZED"
+  ) {
     await refresh();
     return request(path, body, false, method, key);
   }
-  const response = envelope.parse(await result.json());
   if (!response.success)
     throw new Error(response.error?.message ?? "Please try again.");
   return response;
@@ -57,6 +63,19 @@ function refresh() {
       refreshing = undefined;
     });
   return refreshing;
+}
+export async function overviewRequest(q: string) {
+  return (await request("/dashboard?" + q, undefined, true)).data;
+}
+export async function billingRequest(body?: object, shopId?: string, page = 1) {
+  return (
+    await request(
+      "/billing" +
+        (body ? "" : "?page=" + page + (shopId ? "&shopId=" + shopId : "")),
+      body,
+      true,
+    )
+  ).data;
 }
 export async function campaignRequest(
   shop: string,
@@ -172,13 +191,13 @@ export function AuthPage({ page }: { page: Page }) {
     }
   }
   return (
-    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_left,#c8f1e8,transparent_55%)] p-5">
+    <main className="auth-view grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_left,#c8f1e8,transparent_55%)] p-5">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-teal-950/5 sm:p-10">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-teal-900"
         >
-          <Waypoints /> MarketBridge
+          <img className="size-8" src="/mark.svg" alt="" /> MarketBridge
         </Link>
         <h1 className="mt-8 mb-5 text-3xl font-semibold tracking-tight">
           {title}
@@ -190,7 +209,7 @@ export function AuthPage({ page }: { page: Page }) {
             <p className="break-all text-sm">{user.email}</p>
             <Link
               className="mt-3 inline-block font-semibold text-teal-800 underline"
-              to="/shops"
+              to={user.role === "SUPER_ADMIN" ? "/admin" : "/shops"}
             >
               {user.role === "SUPER_ADMIN" ? "Manage businesses" : "My shops"}
             </Link>

@@ -6,7 +6,7 @@ import type { Auth } from "../auth/service.js";
 import { HttpError } from "../../error.js";
 import { connections } from "./service.js";
 const graphId = z.string().regex(/^\d{1,30}$/);
-const result = z.strictObject({
+export const result = z.strictObject({
   state: z.string().regex(/^[\w-]{43}$/),
   code: z.string().min(1).max(4096),
   wabaId: graphId,

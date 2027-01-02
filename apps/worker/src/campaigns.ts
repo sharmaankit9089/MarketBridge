@@ -1,3 +1,4 @@
+import { allowed as permits, limits } from "@mb/billing";
 import { Queue, Worker } from "bullmq";
 import { randomUUID } from "node:crypto";
 import {
@@ -12,6 +13,7 @@ import {
   credentials,
   messagePolicy,
   MockWhatsAppProvider,
+  MetaWhatsAppProvider,
   personalize,
   fingerprint,
   finish,
@@ -36,7 +38,9 @@ export async function startCampaigns(
   connection: Awaited<ReturnType<typeof connect>>,
   env: Settings,
   prefix = "marketbridge",
-  provider: WhatsAppProvider = new MockWhatsAppProvider(),
+  provider: WhatsAppProvider = env.WHATSAPP_PROVIDER_MODE === "mock"
+    ? new MockWhatsAppProvider()
+    : new MetaWhatsAppProvider(env),
 ) {
   const db = accounts(connection.mongo),
     redis = connection.redis,
@@ -82,17 +86,15 @@ export async function startCampaigns(
         return;
       }
       await delivery.addBulk(
-        batches
-          .slice(0, 200)
-          .map((batch) => ({
-            name: "deliver",
-            data: { ...scope, batch },
-            opts: {
-              ...opts,
-              jobId: shopId + "-" + campaignId + "-" + batch,
-              removeOnFail: true,
-            },
-          })),
+        batches.slice(0, 200).map((batch) => ({
+          name: "deliver",
+          data: { ...scope, batch },
+          opts: {
+            ...opts,
+            jobId: shopId + "-" + campaignId + "-" + batch,
+            removeOnFail: true,
+          },
+        })),
       );
     },
     { connection: redis, concurrency: 2 },
@@ -220,9 +222,9 @@ async function deliver(
     member.shop.status === "active" &&
     (member.role === "SHOP_OWNER" ||
       member.permissions.includes("campaigns")) &&
-    (member.shop.subscriptionStatus === "active" ||
-      env.NODE_ENV === "test" ||
-      env.NODE_ENV === "development");
+    permits(member.shop, "campaigns", env) &&
+    c.eligible <=
+      (limits(member.shop, env.PAYMENT_PROVIDER_MODE)?.customerLimit ?? 10000);
   const lookup = new Map(customers.map((customer) => [customer._id, customer]));
   const updates = await Promise.all(
     rows.map(async (row) => {
@@ -240,8 +242,9 @@ async function deliver(
         !allowed ||
         !customer ||
         !a ||
-        a.mode !== "mock" ||
-        env.WHATSAPP_PROVIDER_MODE !== "mock" ||
+        a.mode !== env.WHATSAPP_PROVIDER_MODE ||
+        (c.deliveryMode ?? "mock") !== a.mode ||
+        (a.mode === "live" && env.ALLOW_LIVE_CAMPAIGNS !== "true") ||
         !t ||
         fingerprint(t) !== c.fingerprint ||
         !messagePolicy(customer, a, env, t).allowed ||

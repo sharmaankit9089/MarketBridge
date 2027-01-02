@@ -1,3 +1,4 @@
+import { limits } from "@mb/billing";
 import { randomUUID } from "node:crypto";
 import {
   digest,
@@ -21,7 +22,12 @@ export async function campaignService(
   shopId: string,
   actorId: string,
 ) {
-  await requireCampaignAccess(db, actorId, shopId, entitlements(env.NODE_ENV));
+  await requireCampaignAccess(
+    db,
+    actorId,
+    shopId,
+    entitlements(env.NODE_ENV, env.PAYMENT_PROVIDER_MODE),
+  );
   async function get(_id: string) {
     const row = await db.campaigns.findOne({ shopId, _id });
     if (!row) throw new HttpError(404, "NOT_FOUND", "Campaign unavailable");
@@ -70,6 +76,13 @@ export async function campaignService(
       .sort({ _id: 1 })
       .limit(10001)
       .toArray();
+    const shop = await db.shops.findOne({ _id: shopId });
+    if (
+      !shop ||
+      customers.length >
+        (limits(shop, env.PAYMENT_PROVIDER_MODE)?.customerLimit ?? 10000)
+    )
+      throw conflict("Plan audience limit exceeded");
     if (customers.length > 10000)
       throw conflict("Narrow your audience to 10,000 eligible customers");
     const price: Price = {
@@ -130,11 +143,17 @@ export async function campaignService(
       runAt = when ? new Date(when) : now;
     if (runAt < now) throw conflict("Choose a future time");
     const { customers, summary } = await resolve(input, runAt);
-    if (!draft && (!customers.length || env.WHATSAPP_PROVIDER_MODE !== "mock"))
-      throw conflict("Only mock campaigns with eligible customers can launch");
+    if (
+      !draft &&
+      (!customers.length ||
+        (env.WHATSAPP_PROVIDER_MODE === "live" &&
+          env.ALLOW_LIVE_CAMPAIGNS !== "true"))
+    )
+      throw conflict("Check campaign permissions and eligible customers");
     const campaign: Campaign = {
       ...input,
       ...summary,
+      deliveryMode: env.WHATSAPP_PROVIDER_MODE,
       shopId,
       actorId,
       _id: previous?._id ?? randomUUID(),

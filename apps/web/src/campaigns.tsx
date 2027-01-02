@@ -54,6 +54,28 @@ const stats = z.object({
 });
 const progress = ["PROCESSING", "QUEUED", "SCHEDULED"];
 export function Campaigns({ shop }: { shop: string }) {
+  const [config, setConfig] = useState<{
+    live: boolean;
+    enabled: boolean;
+    shop: string;
+  }>();
+  useEffect(() => {
+    let ignore = false;
+    request(shop, "/config")
+      .then((v) => {
+        if (!ignore)
+          setConfig({
+            ...z.object({ live: z.boolean(), enabled: z.boolean() }).parse(v),
+            shop,
+          });
+      })
+      .catch(() => {
+        if (!ignore) setError("Delivery settings unavailable.");
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [shop]);
   const [list, setList] = useState<z.infer<typeof campaign>[]>([]),
     [templates, setTemplates] = useState<z.infer<typeof template>[]>([]),
     [people, setPeople] = useState<z.infer<typeof contact>[]>([]);
@@ -184,24 +206,34 @@ export function Campaigns({ shop }: { shop: string }) {
     setStep(step + 1);
   }
   async function send(draft: boolean, existing?: string) {
-    const result = z
-      .object({ campaignId: z.string() })
-      .parse(
-        await request(
-          shop,
-          existing ? "/" + existing + "/launch" : "",
-          existing
-            ? {}
-            : {
-                ...input,
-                draft,
-                ...(!draft && when
-                  ? { scheduleAt: new Date(when).toISOString() }
-                  : {}),
-              },
-          existing ?? key,
-        ),
-      );
+    if (!draft && (!config?.enabled || config.shop !== shop))
+      throw new Error("Delivery unavailable");
+    const live = !draft && config?.live;
+    if (
+      live &&
+      !window.confirm(
+        "Launch a real WhatsApp campaign? Messaging charges may apply.",
+      )
+    )
+      return;
+    const confirmation = live ? { confirmLive: true } : {};
+    const result = z.object({ campaignId: z.string() }).parse(
+      await request(
+        shop,
+        existing ? "/" + existing + "/launch" : "",
+        existing
+          ? confirmation
+          : {
+              ...confirmation,
+              ...input,
+              draft,
+              ...(!draft && when
+                ? { scheduleAt: new Date(when).toISOString() }
+                : {}),
+            },
+        existing ?? key,
+      ),
+    );
     setHistory(1);
     setPart(1);
     open(result.campaignId);
@@ -222,8 +254,14 @@ export function Campaigns({ shop }: { shop: string }) {
     <section>
       <h2>WhatsApp campaigns</h2>
       <p className="text-sm">
-        Mock delivery only · Charges shown are estimates, separate from your
-        subscription.
+        {!config
+          ? "Checking delivery"
+          : !config.enabled
+            ? "Delivery disabled"
+            : config.live
+              ? "Live WhatsApp delivery"
+              : "Mock delivery only"}{" "}
+        · Charges shown are estimates, separate from your subscription.
       </p>
       {error && (
         <p role="alert" className="text-red-800">
@@ -414,7 +452,11 @@ export function Campaigns({ shop }: { shop: string }) {
                 disabled={busy || !quote?.eligible}
                 onClick={() => void action(() => send(false))}
               >
-                {when ? "Schedule campaign" : "Send mock campaign"}
+                {when
+                  ? "Schedule campaign"
+                  : config?.live
+                    ? "Send live campaign"
+                    : "Send mock campaign"}
               </button>
               <button
                 disabled={busy}
@@ -462,7 +504,7 @@ export function Campaigns({ shop }: { shop: string }) {
                 disabled={busy}
                 onClick={() => void action(() => send(false, c._id))}
               >
-                Launch mock draft
+                {config?.live ? "Launch live draft" : "Launch mock draft"}
               </button>
             )}
             {[...progress, "DRAFT"].includes(c.status) && (
@@ -482,6 +524,12 @@ export function Campaigns({ shop }: { shop: string }) {
           </div>
           {detail === c._id && report && (
             <>
+              <progress
+                className="w-full"
+                aria-label="Delivery progress"
+                max="100"
+                value={report.progress}
+              />
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <p className="rounded-lg bg-teal-50 p-2 text-sm">
                   Estimated cost ·{" "}

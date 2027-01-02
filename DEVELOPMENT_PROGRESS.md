@@ -173,24 +173,80 @@ Live sending is blocked. Meta credentials, account-specific limits, delivery and
 
 ## 8. Razorpay recurring monthly subscriptions
 
-IN_PROGRESS
+VERIFIED (mock mode and simulated provider transport)
 
-- [ ] Add immutable monthly plan versions, provider adapters, subscription and payment repositories in packages/database, shared contracts and validated server config. Require local MongoDB replica, Redis and mock mode. Check official Razorpay docs before implementing provider requests.
-- [ ] Add billing API and worker, signed checkout and raw webhook validation, event deduplication, reconciliation, email and central entitlement checks including grace, cancellation, expiry and audited overrides.
-- [ ] Add owner and admin billing panels and docs. Verify signatures, isolation, renewal, payment failures, limits, cancellation, duplicate events, admin metrics and browser workflows with mock data. Run regression, build, lint and type checks. Razorpay test credentials optional, no live payments.
+- [x] Add immutable monthly plan versions, provider adapters, subscription and payment repositories in packages/database, shared contracts and validated server config. Require local MongoDB replica, Redis and mock mode. Check official Razorpay docs before implementing provider requests.
+- [x] Add billing API and worker, signed checkout and raw webhook validation, event deduplication, reconciliation, email and central entitlement checks including grace, cancellation, expiry and audited overrides.
+- [x] Add owner and admin billing panels and docs. Verify signatures, isolation, renewal, payment failures, limits, cancellation, duplicate events, admin metrics and browser workflows with mock data. Run regression, build, lint and type checks. Razorpay test credentials optional, no live payments.
+
+### Architecture, files and dependencies
+
+- Added packages/billing with the PaymentProvider interface, mock and Razorpay test adapters, checkout and raw webhook HMAC checks, recurring state reconciliation and feature checks. packages/database/src/billing.ts, accounts.ts and shops.ts hold indexed payments, versioned plans, subscription snapshots, durable events and expiring access. Added the workspace package to API and worker using pnpm.cmd install --offline --ignore-scripts. Reused Zod, Node crypto and fetch, MongoDB, Redis and BullMQ. No additional external library.
+- apps/api/src/modules/billing, app.ts, shops, customers, campaigns and templates enforce scoped owner and Super Admin actions. apps/worker/src/billing.ts reconciles pending events and open subscriptions. Updated campaign worker checks, mail templates, API and worker startup. Removed the old unpaid development bypass. Tests of previously paid features now use explicit expiring fixtures. Staff seats and campaign audience size use plan limits. Customer records and owner export survive expiry.
+- apps/web/src/billing.tsx, auth.tsx and shops.tsx provide subscription actions, hosted test Checkout, payment history, versioned plans, overrides, monthly collections and MRR. README.md and docs/billing.md cover manual checks and setup. Mock profiles use configured local keys. For test accounts set PAYMENT_PROVIDER_MODE=razorpay, RAZORPAY_MODE=test, company RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, plus a separate RAZORPAY_WEBHOOK_SECRET. SUBSCRIPTION_TOTAL_COUNT defaults to 12 cycles and SUBSCRIPTION_GRACE_PERIOD_DAYS to 3. Live payments disabled.
+- Checked https://razorpay.com/docs/payments/subscriptions/integration-guide/ and https://razorpay.com/docs/api/payments/subscriptions/ plus the subscription events and webhook validation guides. Checkout signs the payment ID and server-side subscription ID. Provider state governs access. Idempotent financial mail uses the existing outbox.
+
+### Verification
+
+Corrected an initial MongoDB replacement type error. pnpm.cmd typecheck, pnpm.cmd lint, pnpm.cmd build and git -c core.safecrlf=false diff --check passed. Vite warned about the 683.81 kB main chunk and third-party annotation comments. pnpm.cmd dev started native MongoDB and Redis, API, worker and web.
+pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism passed 36 of 37 initially. The shop workspace strict schema exposed a billing field leak. Projected internal billing and override records out of both responses. pnpm.cmd exec vitest run tests/integration/shops.test.ts tests/unit/billing.test.ts --no-file-parallelism passed all four rechecks. Tests cover signed and invalid callbacks and raw webhooks, duplicate and late processing by the worker, isolation, immutable pricing, MRR vs payments, cancellation, grace, expiry and overrides. The original browser run timed out on WhatsApp. Fresh pnpm.cmd test:e2e --workers=1 passed all four including admin creation, owner authorization, failure, renewal and WhatsApp. Rechecked tests via pnpm.cmd exec tsc --noEmit, targeted ESLint and pnpm.cmd --filter @mb/api build successfully.
+
+Manual check with pnpm dev, publish a plan as Super Admin, approve a shop, choose and authorize as owner, simulate failure and renewal, check history and cancel at cycle end. See docs/billing.md. Reopen shop after a subscription change. Provider checkout, merchant-specific plan changes, real webhook delivery, external email and live payments were not exercised. Unknown provider creation outcomes require manual review before retry. No deployment or live money movement.
 
 ## 9. Professional frontend and dashboards
 
-NOT_STARTED
+VERIFIED (native local stack and mock providers)
 
-- [ ] Implement and verify Professional frontend and dashboards after explicit approval.
+Approved in the follow-up asking to continue and start a new checkpoint. Use existing Vite, React, MongoDB, Redis, mock billing and the verified workflows. No deployment or live actions.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+- [x] Add public pages, legal drafts, navigation, light and dark themes, responsive layouts, form states and accessible feedback under apps/web/src.
+- [x] Add authenticated overview queries under apps/api/src/modules/dashboard with tenant-scoped growth and campaign metrics and separate Super Admin monitoring. Expose active plan summaries only on public pricing.
+- [x] Connect role-based navigation, CRM, QR, templates, campaigns, billing and support. Verify owner and admin isolation, public routes, phone and desktop rendering, keyboard access and existing journeys through Playwright. Run lint, build, type and regression tests.
+
+### Implementation and verification
+
+- Added apps/web/src/public.tsx, overview.tsx, site.css and public/mark.svg and shop.svg. Updated main.tsx, auth.tsx, shops.tsx, shops.css, campaigns.tsx, billing.tsx and index.html for public routes, role-specific navigation, lazy loading, a keyboard-accessible growth chart, campaign progress and separate admin screens. Updated README.md, .env.example and docs/dashboards.md. No new dependency. Optional VITE_SUPPORT_EMAIL comes from the operator's public support inbox.
+- apps/api/src/app.ts and modules/dashboard/routes.ts and service.ts serve active pricing, membership-scoped shop metrics and protected platform counts and lists. No customer or payment details in public pricing. Updated tests/browser/auth.spec.ts, whatsapp.spec.ts, status.spec.ts and tests/integration/shops.test.ts. Added tests/browser/site.spec.ts.
+- Fixed an initial layout syntax error, updated the approval assertion to navigate to Notifications and corrected the QR aggregation from a result array to a numeric count. pnpm.cmd test:e2e --workers=1 then passed all five Chromium journeys including 390px layout, public routes, theme, account recovery, admin screens, owner billing, CRM, QR, downloads and campaigns. Inspected the desktop home screenshot and checked Tab and Enter navigation to Features through Playwright.
+- pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism passed 37 tests in 13 files. pnpm.cmd lint, pnpm.cmd typecheck, pnpm.cmd build and git -c core.safecrlf=false diff --check passed. Rebuilt API after the count correction with pnpm.cmd --filter @mb/api build and repeated targeted ESLint and pnpm.cmd exec tsc --noEmit. Vite warns about third-party annotations and the 607.04 kB main bundle. The shop bundle loads separately.
+- pnpm.cmd dev started native services. Intentionally stopped the old API to restart the supervisor, which reported exit 1. node scripts/local.mjs restarted the compiled libraries with current sources. GET /api/v1/health/ready returned ready and localhost:5173 returned 200.
+- Manual checks at http://localhost:5173/ include opening pricing, toggling the theme, signing in, opening My shops or Manage businesses and following docs/dashboards.md. The contact page links to ticket and recovery flows. Platform settings are read-only. Legal drafts require review. Only simulated providers and Chromium were exercised. No remote changes or live transactions.
+
+### Checkpoints 8 and 9 re-verification
+
+VERIFIED locally on 2027-01-02 with simulated providers
+
+- Recheck billing lifecycle, failed creation, stale status, duplicate notifications, plan and tenant isolation. Review packages/billing, billing and dashboard services and worker handling with native MongoDB and Redis.
+- Verify owner export after expiry, admin and owner navigation, payment recovery, light/dark and mobile flows. Update web components, integration tests and Playwright. Re-run lint, typecheck, build and regression suites. No live requests or deployment.
+
+### Audit results and fixes
+
+- Reproduced an open subscription after a rejected create, hidden export buttons after expiry, a repeat invalid Checkout callback after session refresh and an incorrect admin setup step after cancellation. Fixed provider error handling, terminal state cleanup, mode-scoped overrides, authentication retry criteria and owner exports. The first directory query used incorrect MongoDB variable references. Corrected both and tested QR creation and disconnection.
+- Changed packages/billing, packages/database, the API billing and shops services, web auth, billing, shops and customer panels, docs/billing.md and docs/dashboards.md. Extended billing and WhatsApp integration tests and auth browser coverage. Added tests/browser/checkout.spec.ts with intercepted Checkout script and simulated server responses. No dependency or environment additions during the audit.
+- pnpm.cmd exec vitest run tests/unit tests/integration --no-file-parallelism passed 38/38 across 13 files in 152.33 seconds. pnpm.cmd test:e2e --workers=1 passed 6/6 in 1.2 minutes, including mobile rendering, expired-owner CSV download and rejected, valid but unpaid, and provider-confirmed Checkout callbacks.
+- pnpm.cmd lint, pnpm.cmd typecheck, pnpm.cmd build, pnpm.cmd exec tsc --noEmit, pnpm.cmd --filter @mb/api build and git -c core.safecrlf=false diff --check passed. Vite still warns about the 607.09 kB main chunk. pnpm.cmd dev started native MongoDB, Redis, worker and API. Readiness returned ready and the web page returned HTTP 200.
+- Manual check in My shops, choose Subscription and Billing, authorize a mock payment, simulate renewal and expiry, then export from Customers. Inspect the business directory using Next step after cancellation. Reissue older provider-less overrides only after reviewing the audit record. Ambiguous provider creates remain locked for review. No real Razorpay transaction, external WhatsApp delivery, deployment or Checkpoint 10 work.
 
 ## 10. Production readiness, security, testing and deployment
 
-NOT_STARTED
+VERIFIED locally on 2027-01-02 with simulated providers
 
-- [ ] Implement and verify Production readiness, security, testing and deployment after explicit approval.
+- [x] Review API, config, adapters and workers for secret handling, tenant isolation, request limits, recovery and safe production startup. Verify against isolated MongoDB replica and Redis fixtures with mock providers.
+- [x] Prepare render.yaml, vercel.json, CI, portable checks and docs including OpenAPI, examples, operational procedures, security and go-live gates. Native Node services replace container deliverables per user direction.
+- [x] Run pnpm dependency review, lint, types, build, unit, integration, 10,000-recipient simulation, browser and infrastructure checks. Record measured results and external limitations. No push, provisioning, deployment, live sends or charges.
 
-Completed work, files created or changed, dependencies, commands, decisions and results are empty. Mock and live checks pending. Assess limitations, blockers, credentials and manual steps at kickoff.
+Resumed 2027-01-02. Preserve the existing checkpoint changes. Separate verification storage from development data in scripts/local.mjs, document it in docs/TESTING.md and check generated contracts and deployment manifests. Prerequisites are Node 22, pinned pnpm, local MongoDB rs0, Redis, free ports, Chromium and mock-only settings. Acceptance requires passing quality gates, isolation, recovery, replay and browser tests and a recorded release checklist. No live credentials required for local checks.
+
+### Implementation and local evidence
+
+- Reviewed packages/config/src/index.ts, apps/api/src/app.ts, campaign worker handling, production fixtures and tests/integration. Production requires distinct secrets, authenticated TLS storage, HTTPS origins, live adapters and explicit payment authorization. Campaigns require a separate gate and budget. Request logs omit URLs and bodies. Rate limits remain per process.
+- Updated .github/workflows/ci.yml, render.yaml, vercel.json, apps/web/vite.config.ts, scripts/local.mjs and scripts/api-docs.mjs. Verification now keeps MongoDB and Redis files separate from development on Windows/WSL and Linux. Verification storage persists across runs. Added setup, schema, API, provider, security, deployment, rollback and operational references under docs.
+- Initial audit reported uuid, unzipper, semver, cron-parser and pnpm findings. Workspace updates include pnpm 12.10.0, BullMQ 6.9.13 and scoped ExcelJS overrides in pnpm-workspace.yaml. On Node 22.18.0, pnpm.cmd install --lockfile-only --frozen-lockfile, pnpm.cmd audit (no known vulnerabilities), pnpm.cmd lint and pnpm.cmd typecheck passed.
+- pnpm.cmd docs:api regenerated 62 operations with matching Get-FileHash results for both files. Python jsonschema validated render.yaml, vercel.json and docs/MarketBridge.postman_collection.json against cached schemas in .local. openapi_spec_validator validated docs/openapi.yaml. README and docs relative file links resolved. git check-ignore confirmed .env and verification storage are ignored.
+- Earlier campaign and WhatsApp integration fixtures received 403 instead of 201. Updated fixtures use explicit mock entitlements. The earlier rerun passed 10 integration and six Chromium tests.
+
+- pnpm.cmd test passed 31/31 in eight files. pnpm.cmd build passed for all workspaces. pnpm.cmd verify:local exited 0 with 10/10 serial integration checks in 224.91 seconds and 6/6 Chromium journeys in 1.4 minutes. The run exercised native MongoDB rollback, Redis reconnect, replacement worker, tenant isolation, billing, mobile navigation and outage recovery. Mock campaign submission took 1,881 ms and 10,000 accepted records including replay checks took 30,083 ms. This measures local simulation only. git -c core.safecrlf=false diff --check passed.
+
+### Release limits and manual checks
+
+Follow [local smoke steps](docs/TESTING.md) for registration, approval, subscription, consent, cancellation and second-tenant denial. Before launch use [release gates](docs/GO_LIVE_CHECKLIST.md) to review runtime pins, edge limits, proxy handling, provider approvals, backup restoration, rollback and reconciliation. Hosted CI, managed failover, real callbacks and live delivery remain unverified. No push, provisioning, deployment, live charge or external campaign.

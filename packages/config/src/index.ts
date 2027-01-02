@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import pino from "pino";
 
 const mode = z.enum(["mock", "live"]).default("mock");
-const guard = z.literal("false").default("false");
+const guard = z.enum(["false", "true"]).default("false");
 const positive = z.coerce.number().int().positive();
 const optional = z.string().optional();
 const secret = z.preprocess(
@@ -115,11 +115,18 @@ const schema = z.object({
   META_EMBEDDED_SIGNUP_CONFIG_ID: optional,
   WHATSAPP_WORKER_CONCURRENCY: positive.max(50).default(5),
   EMAIL_PROVIDER_MODE: mode,
-  PAYMENT_PROVIDER_MODE: z.enum(["mock","razorpay"]).default("mock"),
-RAZORPAY_MODE:z.literal("test").default("test"),
-RAZORPAY_KEY_ID:optional,RAZORPAY_KEY_SECRET:optional,RAZORPAY_WEBHOOK_SECRET:optional,
-SUBSCRIPTION_GRACE_PERIOD_DAYS:z.coerce.number().int().min(0).max(30).default(3),
-SUBSCRIPTION_TOTAL_COUNT:positive.max(100).default(12),
+  PAYMENT_PROVIDER_MODE: z.enum(["mock", "razorpay"]).default("mock"),
+  RAZORPAY_MODE: z.enum(["test", "live"]).default("test"),
+  RAZORPAY_KEY_ID: optional,
+  RAZORPAY_KEY_SECRET: optional,
+  RAZORPAY_WEBHOOK_SECRET: optional,
+  SUBSCRIPTION_GRACE_PERIOD_DAYS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(30)
+    .default(3),
+  SUBSCRIPTION_TOTAL_COUNT: positive.max(100).default(12),
   CAMPAIGN_CONCURRENCY: positive.max(32).default(4),
   CAMPAIGN_GLOBAL_PER_SECOND: positive.max(5000).default(300),
   CAMPAIGN_SHOP_PER_SECOND: positive.max(5000).default(100),
@@ -140,7 +147,14 @@ SUBSCRIPTION_TOTAL_COUNT:positive.max(100).default(12),
   ALLOW_LIVE_PAYMENTS: guard,
 });
 export function parseEnv(input: NodeJS.ProcessEnv) {
-  const result = schema.safeParse(input);
+  const result = schema.safeParse({
+    ...input,
+    API_PORT: input.PORT ?? input.API_PORT,
+    PAYMENT_PROVIDER_MODE:
+      input.PAYMENT_PROVIDER_MODE === "live"
+        ? "razorpay"
+        : input.PAYMENT_PROVIDER_MODE,
+  });
   if (!result.success)
     throw new Error(
       "Invalid configuration keys: " +
@@ -155,11 +169,65 @@ export function parseEnv(input: NodeJS.ProcessEnv) {
       .update("marketbridge/mock-webhook/v1")
       .digest("hex");
   }
-  if(env.PAYMENT_PROVIDER_MODE==="razorpay"&&(!/^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID??"")||!env.RAZORPAY_KEY_SECRET||!env.RAZORPAY_WEBHOOK_SECRET||env.RAZORPAY_KEY_SECRET===env.RAZORPAY_WEBHOOK_SECRET))throw new Error("Separate Razorpay test credentials and webhook secret required")
-if (env.NODE_ENV === "production")
+  if (
+    env.PAYMENT_PROVIDER_MODE === "razorpay" &&
+    (!new RegExp("^rzp_" + env.RAZORPAY_MODE + "_[A-Za-z0-9]+$").test(
+      env.RAZORPAY_KEY_ID ?? "",
+    ) ||
+      !env.RAZORPAY_KEY_SECRET ||
+      !env.RAZORPAY_WEBHOOK_SECRET ||
+      env.RAZORPAY_KEY_SECRET === env.RAZORPAY_WEBHOOK_SECRET)
+  )
     throw new Error(
-      "Production and live providers disabled until adapters are configured",
+      "Separate Razorpay credentials and webhook secret required",
     );
+
+  const production = env.NODE_ENV === "production";
+  const live = env.RAZORPAY_MODE === "live";
+  if (
+    live !== (env.ALLOW_LIVE_PAYMENTS === "true") ||
+    live !== production ||
+    (env.ALLOW_LIVE_CAMPAIGNS === "true" &&
+      (!production ||
+        env.WA_MARKETING_UNIT_COST === null ||
+        env.CAMPAIGN_DAILY_BUDGET === null))
+  )
+    throw new Error("Check production action gates, pricing and budget");
+  if (production) {
+    const mongo = new URL(env.MONGODB_URI),
+      redis = new URL(env.REDIS_URL);
+    const secrets = [
+      input.JWT_ACCESS_SECRET,
+      input.JWT_REFRESH_SECRET,
+      input.DATA_ENCRYPTION_KEY,
+      input.META_APP_SECRET,
+      input.META_WEBHOOK_VERIFY_TOKEN,
+      env.BREVO_WEBHOOK_AUTH_SECRET,
+      env.RAZORPAY_WEBHOOK_SECRET,
+      env.RAZORPAY_KEY_SECRET,
+      env.BREVO_API_KEY,
+    ];
+    if (
+      env.PAYMENT_PROVIDER_MODE !== "razorpay" ||
+      env.WHATSAPP_PROVIDER_MODE !== "live" ||
+      env.EMAIL_PROVIDER_MODE !== "live" ||
+      !env.API_URL.startsWith("https://") ||
+      !env.CORS_ORIGINS.includes(env.APP_URL) ||
+      env.CORS_ORIGINS.some((x) => !x.startsWith("https://")) ||
+      mongo.protocol !== "mongodb+srv:" ||
+      !mongo.password ||
+      mongo.pathname.length < 2 ||
+      [...mongo.searchParams.keys()].some((k) => /^(tls|ssl)/i.test(k)) ||
+      redis.protocol !== "rediss:" ||
+      !redis.password ||
+      redis.search ||
+      secrets.some((x) => !x?.trim()) ||
+      new Set(secrets).size !== secrets.length
+    )
+      throw new Error(
+        "Production requires live adapters, distinct persistent secrets, HTTPS origins and authenticated TLS storage",
+      );
+  }
   if (
     env.WHATSAPP_PROVIDER_MODE === "live" &&
     (env.NODE_ENV === "test" ||
@@ -221,6 +289,22 @@ export function logger(env: Settings, service: string) {
       "*.password",
       "*.token",
       "*.authorization",
+      ...[
+        "cookie",
+        "accessToken",
+        "refreshToken",
+        "passwordHash",
+        "apiKey",
+        "secret",
+        "signature",
+        "rawBody",
+        "payload",
+        "phone",
+        "email",
+      ].flatMap((key) => [key, "*." + key, "*.*." + key]),
+      "req.headers.authorization",
+      "req.headers.cookie",
+      "headers.authorization",
     ],
   });
 }

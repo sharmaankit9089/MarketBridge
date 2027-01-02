@@ -2,6 +2,10 @@
 
 Connect. Engage. Grow.
 
+[Public website](http://localhost:5173/) and [dashboard guide](docs/dashboards.md)
+
+[Monthly billing and Razorpay test setup](docs/billing.md) covers publishing plans and enabling shop features.
+
 See [WhatsApp campaigns](docs/campaigns.md) for mock sends, scheduling, audience filters and delivery reports.
 
 See [templates and consent](docs/templates.md) for template sync, previews, approval gates, interactive opt-in, withdrawal history and service-window settings.
@@ -14,11 +18,11 @@ Use [My shops](http://localhost:5173/#/shops) after signing in. See [business ma
 
 [Register locally](http://localhost:5173/#/register) and follow the [authentication, mock inbox and Brevo guide](docs/authentication.md). Use fictitious addresses in mock mode.
 
-Checkpoint 1 supplies a local service status page, API and diagnostic worker. See [architecture](docs/architecture.md), [health API](docs/openapi.yaml) and [checkpoint record](DEVELOPMENT_PROGRESS.md).
+See [architecture](docs/ARCHITECTURE.md), [API and Postman](docs/API_DOCUMENTATION.md), [test procedure](docs/TESTING.md) and the [checkpoint record](DEVELOPMENT_PROGRESS.md).
 
 ## Run locally
 
-Use Node 22.18+ and pnpm 12.4.2. On Windows x64 use the Ubuntu WSL distribution with curl and tar for MongoDB and open PowerShell in this directory. Use pnpm.cmd if PowerShell restricts ps1 launchers.
+Use Node 22.18+ and pnpm 12.10.0. On Windows x64 use the Ubuntu WSL distribution with curl and tar for MongoDB and open PowerShell in this directory. Use pnpm.cmd if PowerShell restricts ps1 launchers.
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -48,13 +52,8 @@ pnpm test:e2e
 
 Seed adds a deduplicated diagnostic probe. Check worker output for Diagnostic completed on first insert. Integration tests use loopback stores, a unique record in marketbridge_test and a unique job on the diagnostic queue. They require a running worker. Playwright checks failure and retry against the default local URLs. It can also start the compiled API and Vite when those ports are free. Use only dedicated local services. Format with `pnpm format`.
 
-## Configuration
+## Configuration and operations
 
-Local setup automatically creates an ignored .env from [.env.example](.env.example) with random development keys. Existing files are never overwritten. Shell settings take precedence. Only VITE_ values are public. Keep secrets out of them.
-
-- NODE_ENV selects development or test. Production, live WhatsApp and live payments remain disabled.
-- API_PORT and CORS_ORIGINS configure the listener and comma-separated browser origins. VITE_API_BASE_URL and VITE_APP_NAME configure the browser at build time.
-- MONGODB_URI and REDIS_URL come from local services. WORKER_CONCURRENCY limits parallel jobs. RATE_LIMIT_WINDOW_MS and RATE_LIMIT_MAX_REQUESTS configure the in-process application limiter. Health probes are exempt. LOG_LEVEL controls structured logs.
-- WHATSAPP_PROVIDER_MODE and PAYMENT_PROVIDER_MODE stay mock. EMAIL_PROVIDER_MODE defaults to mock. ALLOW_LIVE_CAMPAIGNS and ALLOW_LIVE_PAYMENTS stay false. Remaining template entries reserve future settings and are unused.
+Start with [local setup](docs/LOCAL_SETUP.md) and the [environment reference](docs/ENVIRONMENT_VARIABLES.md). Use mocks locally. For an authorized release follow [deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md), [operations](docs/OPERATIONS.md) and the [go-live gates](docs/GO_LIVE_CHECKLIST.md).
 
 <!-- Original repository greeting: HEY -->

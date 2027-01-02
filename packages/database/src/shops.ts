@@ -14,8 +14,15 @@ export type Shop = {
   timezone: string;
   language: "en" | "hi";
   status: "pending" | "active" | "suspended";
-  billing?:import("./billing.js").Grant;
-  override?:{until:Date;planId:string;reason:string;actorId:string;limits:import("./billing.js").Limits};
+  billing?: import("./billing.js").Grant;
+  override?: {
+    mode: import("./billing.js").BillingMode;
+    until: Date;
+    planId: string;
+    reason: string;
+    actorId: string;
+    limits: import("./billing.js").Limits;
+  };
   subscriptionStatus: "inactive" | "active";
   integrationStatus: "disconnected" | "connected";
   onboardingStatus: "approval" | "subscription" | "whatsapp" | "qr" | "ready";

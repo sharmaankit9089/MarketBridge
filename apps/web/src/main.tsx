@@ -1,4 +1,8 @@
-import { Shops } from "./shops.js";
+import { lazy, Suspense } from "react";
+import { PublicSite } from "./public.js";
+const Shops = lazy(() =>
+  import("./shops.js").then((m) => ({ default: m.Shops })),
+);
 import { HashRouter, Link, Route, Routes } from "react-router";
 import { authPages, AuthPage } from "./auth.js";
 import { createRoot } from "react-dom/client";
@@ -84,18 +88,53 @@ function Status() {
     </main>
   );
 }
+document.documentElement.dataset.theme =
+  localStorage.getItem("mb-theme") === "dark" ? "dark" : "light";
 createRoot(document.getElementById("root")!).render(
   <HashRouter>
-    <Routes>
-      <Route path="/shops" element={<Shops />} />
-      <Route path="/" element={<Status />} />
-      {authPages.map((page) => (
+    <Suspense
+      fallback={
+        <p role="status" className="p-10">
+          Loading workspace…
+        </p>
+      }
+    >
+      <Routes>
+        <Route path="/shops" element={<Shops />} />
+        <Route path="/admin" element={<Shops platformOnly key="admin" />} />
+        <Route path="/status" element={<Status />} />
+        {[
+          "home",
+          "features",
+          "pricing",
+          "about",
+          "contact",
+          "terms",
+          "privacy",
+        ].map((page) => (
+          <Route
+            key={page}
+            path={page === "home" ? "/" : "/" + page}
+            element={<PublicSite key={page} page={page} />}
+          />
+        ))}
         <Route
-          path={page}
-          key={page}
-          element={<AuthPage key={page} page={page} />}
+          path="*"
+          element={
+            <main className="wrap content">
+              <h1>Page not found</h1>
+              <Link to="/">Return home</Link>
+            </main>
+          }
         />
-      ))}
-    </Routes>
+        {authPages.map((page) => (
+          <Route
+            path={page}
+            key={page}
+            element={<AuthPage key={page} page={page} />}
+          />
+        ))}
+      </Routes>
+    </Suspense>
   </HashRouter>,
 );

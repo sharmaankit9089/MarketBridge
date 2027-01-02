@@ -1,3 +1,5 @@
+import { dashboardRoutes } from "./modules/dashboard/routes.js";
+import { billingRoutes, razorpayHook } from "./modules/billing/routes.js";
 import { campaignRoutes } from "./modules/campaigns/routes.js";
 import { templateRoutes } from "./modules/templates/routes.js";
 import { customerRoutes } from "./modules/customers/routes.js";
@@ -23,6 +25,7 @@ export function createApp(
 ) {
   const app = express();
   const log = logger(env, "api");
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     const requestId = randomUUID();
@@ -52,6 +55,8 @@ export function createApp(
   );
   const api = express.Router();
   app.use("/api/v1", api);
+  if (services)
+    api.use("/webhooks/razorpay", razorpayHook(env, services.store));
   if (services) api.use("/webhooks/whatsapp", webhooks(env, services.store));
   api.get("/health/live", (_, res) => {
     res.json(
@@ -89,7 +94,10 @@ export function createApp(
       express.json({ limit: "512kb" }),
       campaignRoutes(env, services.auth, services.store),
     );
+  if (services) api.use(dashboardRoutes(env, services.store, services.auth));
   api.use(express.json({ limit: "64kb" }));
+  if (services)
+    api.use("/billing", billingRoutes(env, services.auth, services.store));
   if (services)
     api.use("/shops", templateRoutes(env, services.auth, services.store));
   if (services) api.use(customerRoutes(env, services.auth, services.store));

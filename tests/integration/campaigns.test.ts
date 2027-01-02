@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vitest";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
-import { fixture } from "../auth-fixture.js";
+import { fixture, testGrant } from "../auth-fixture.js";
 import { startCampaigns } from "../../apps/worker/src/campaigns.js";
 import { processWebhook } from "../../apps/worker/src/whatsapp.js";
 import {
@@ -32,6 +32,8 @@ it("launches isolated campaigns and reconciles durable deliveries after downtime
     const shop = (
       await client
         .post("/api/v1/shops")
+        .set("Origin", env.APP_URL)
+        .set("X-MarketBridge", "1")
         .auth(token, { type: "bearer" })
         .send({
           name: "Test shop",
@@ -44,7 +46,10 @@ it("launches isolated campaigns and reconciles durable deliveries after downtime
         .expect(201)
     ).body.data;
     const shopId: string = shop._id;
-    await db.shops.updateOne({ _id: shopId }, { $set: { status: "active" } });
+    await db.shops.updateOne(
+      { _id: shopId },
+      { $set: { billing: testGrant(), status: "active" } },
+    );
     const post = (path: string, data: object, key = randomUUID()) =>
       client
         .post("/api/v1/" + path)

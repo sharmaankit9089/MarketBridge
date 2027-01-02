@@ -36,7 +36,7 @@ Use page starting at 1. Example estimate or create body follows. Replace the tem
 
 ## Limits and recovery
 
-Only mock campaigns can launch. Keep ALLOW_LIVE_CAMPAIGNS false. Set CAMPAIGN_CONCURRENCY for concurrent batches of up to 50, CAMPAIGN_GLOBAL_PER_SECOND and CAMPAIGN_SHOP_PER_SECOND for Redis rate controls and CAMPAIGN_DAILY_LIMIT for the per-shop launch volume. Configure these from account limits. MongoDB reserves the scheduled UTC day's volume at launch. Cancellation does not refund reservations.
+Local campaigns use mock delivery. Keep ALLOW_LIVE_CAMPAIGNS false. Set CAMPAIGN_CONCURRENCY for concurrent batches of up to 50, CAMPAIGN_GLOBAL_PER_SECOND and CAMPAIGN_SHOP_PER_SECOND for Redis rate controls and CAMPAIGN_DAILY_LIMIT for the per-shop launch volume. Configure these from account limits. MongoDB reserves the scheduled UTC day's volume at launch. Cancellation does not refund reservations.
 
 Set WA_MARKETING_UNIT_COST, WA_COST_CURRENCY, CAMPAIGN_PRICE_COUNTRY, CAMPAIGN_PRICE_SOURCE and CAMPAIGN_PRICE_EFFECTIVE_FROM from an operator-verified rate. One price applies to the audience. No automatic country lookup or provider quota sync. Missing rates show as unavailable and block launches if CAMPAIGN_DAILY_BUDGET is set. Estimated costs are separate from subscription fees and actual provider invoices.
 

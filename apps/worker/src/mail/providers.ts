@@ -33,7 +33,10 @@ export const templates: Record<MailKind, [string, string]> = {
     "Payment unsuccessful",
     "We could not process your payment. Review your payment method in billing.",
   ],
-  cancelled:["Subscription cancelled","Your MarketBridge subscription was cancelled. Review available plans in billing."],
+  cancelled: [
+    "Subscription cancelled",
+    "Your MarketBridge subscription was cancelled. Review available plans in billing.",
+  ],
   expiry: [
     "Subscription expiring soon",
     "Check your renewal date in billing to avoid an interruption.",

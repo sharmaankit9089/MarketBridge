@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vitest";
 import { createHmac, randomUUID } from "node:crypto";
 import request from "supertest";
-import { fixture } from "../auth-fixture.js";
+import { fixture, testGrant } from "../auth-fixture.js";
 import { vault } from "../../apps/api/src/modules/whatsapp/crypto.js";
 import { digest } from "@mb/database";
 it("binds enrollment to owner, session and tenant and processes signed WhatsApp events once", async () => {
@@ -23,6 +23,8 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       const token = await login();
       const shop = await client
         .post("/api/v1/shops")
+        .set("Origin", env.APP_URL)
+        .set("X-MarketBridge", "1")
         .auth(token, { type: "bearer" })
         .send({
           name: "WhatsApp test",
@@ -36,7 +38,10 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       const id: string = shop.body.data._id;
       const path = "/api/v1/shops/" + id + "/whatsapp";
       await client.get(path).auth(token, { type: "bearer" }).expect(403);
-      await store.shops.updateOne({ _id: id }, { $set: { status: "active" } });
+      await store.shops.updateOne(
+        { _id: id },
+        { $set: { billing: testGrant(), status: "active" } },
+      );
       function post(action: string, data: object = {}, bearer = token) {
         return client
           .post(path + "/" + action)
@@ -246,11 +251,17 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       (await get("/api/v1/shops/" + b.id + "/templates", b.token)).body.data
         .rows,
     ).toHaveLength(0);
+    const nextStep = async () => {
+      const list = await get("/api/v1/shops", a.token).expect(200);
+      return list.body.data.shops[0].onboardingStatus;
+    };
+    expect(await nextStep()).toBe("qr");
     const generate = async () =>
       (await write(base + "/qr").expect(200)).body.data;
     const oldQr = await generate(),
       qr = await generate();
     expect(qr.url).not.toBe(oldQr.url);
+    expect(await nextStep()).toBe("ready");
     expect(qr.png).toMatch(/^data:image\/png;base64,iVBOR/);
     expect(Buffer.from(qr.svg.split(",")[1], "base64").toString()).toContain(
       "<svg",
@@ -504,6 +515,7 @@ it("binds enrollment to owner, session and tenant and processes signed WhatsApp 
       (await store.whatsapp.findOne({ shopId: a.id }))?.encryptedToken,
     ).not.toBe(first.encryptedToken);
     await a.post("disconnect").expect(200);
+    expect(await nextStep()).toBe("whatsapp");
     expect(await store.whatsapp.findOne({ shopId: a.id })).toBeNull();
     expect((await store.shops.findOne({ _id: a.id }))?.integrationStatus).toBe(
       "disconnected",

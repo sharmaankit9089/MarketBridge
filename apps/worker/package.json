@@ -13,7 +13,7 @@
     "@mb/whatsapp": "workspace:*",
     "@mb/config": "workspace:*",
     "@mb/database": "workspace:*",
-    "bullmq": "^5.65.0"
+    "bullmq": "6.9.13"
   },
   "devDependencies": {}
 }
