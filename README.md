@@ -33,7 +33,9 @@ Open [MarketBridge](http://localhost:5173). The first run downloads MongoDB Comm
 
 The launcher runs one replica member on 127.0.0.1:27017, Redis with AOF and no eviction on 127.0.0.1:6379, API on port 5000, the worker and Vite on 5173. Keep the terminal open. Use Ctrl+C to stop. Redis data persists under .local/data. Windows uses ~/.local/share/marketbridge/data inside Ubuntu for MongoDB. Linux uses .local/data/mongo. Keep this folder private. Restart after backend or shared code changes. Check [API readiness](http://localhost:5000/api/v1/health/ready).
 
-For separately managed services, set MONGODB_URI to a replica set and REDIS_URL to a dedicated Redis with no eviction. Use `pnpm dev:apps` to run only the application processes with file watchers. Local tests always require isolated loopback databases.
+For a remote development replica set with local Redis, set MONGODB_URI in the private .env to an authenticated mongodb+srv URI with a database path such as /marketbridge before any query string. Keep the default REDIS_URL and use `pnpm dev`. The launcher skips local MongoDB and separates Redis data by cluster and database under .local/remote-*. Existing local records stay in place. Restart after editing .env. Stop dev before `pnpm verify:local`, which overrides the MongoDB URI for its own processes and uses isolated local storage.
+
+For separately managed MongoDB and Redis, use a dedicated Redis with no eviction and run `pnpm dev:apps` to start only the application processes with file watchers. Local tests always require isolated loopback databases.
 
 ## Verify
 

@@ -1,16 +1,22 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { resolve, dirname } from "node:path";
+import { URL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { MongoClient } from "mongodb";
 import { loadEnv } from "@mb/config";
 import { connect } from "@mb/database";
 
-const ci = process.argv.includes("--ci"),
-  env = loadEnv();
+const ci = process.argv.includes("--ci");
+const localUri =
+  "mongodb://127.0.0.1:27017/marketbridge?replicaSet=rs0&directConnection=true";
+// The API, worker and seed subprocesses must all use the verification replica.
+if (ci) process.env.MONGODB_URI = localUri;
+const env = loadEnv();
 const host = "127.0.0.1";
 const children = new Set();
 let stopping = false;
@@ -91,52 +97,66 @@ async function main() {
       env.PAYMENT_PROVIDER_MODE !== "mock")
   )
     throw Error("Verification requires local mock providers");
+  const localMongo = env.MONGODB_URI === localUri;
+  const mongoUrl = new URL(env.MONGODB_URI);
   if (
     env.NODE_ENV !== "development" ||
-    env.MONGODB_URI !==
-      "mongodb://127.0.0.1:27017/marketbridge?replicaSet=rs0&directConnection=true" ||
+    (!localMongo &&
+      (mongoUrl.protocol !== "mongodb+srv:" || mongoUrl.pathname.length < 2)) ||
     env.REDIS_URL !== "redis://127.0.0.1:6379"
   )
     throw Error("For externally managed MongoDB and Redis use pnpm dev:apps");
-  for (const port of [27017, 6379, env.API_PORT, 5173]) await free(port);
+  if (localMongo) await free(27017);
+  for (const port of [6379, env.API_PORT, 5173]) await free(port);
   const win = process.platform === "win32";
   const mongo = resolve(".local/mongo-8.0.40/bin/mongod");
   const redis = resolve(".local/redis-7.4.11/redis-server.exe");
-  const storage = ci ? "verification" : "data";
+  // Keep persistent jobs separate across databases, including after switching back.
+  const storage = ci
+    ? "verification"
+    : localMongo
+      ? "data"
+      : "remote-" +
+        createHash("sha256")
+          .update(mongoUrl.hostname + mongoUrl.pathname)
+          .digest("hex")
+          .slice(0, 24);
   const root = resolve(".local", storage);
-  await mkdir(resolve(root, "mongo"), { recursive: true });
   await mkdir(resolve(root, "redis"), { recursive: true });
-  start(
-    win ? "wsl.exe" : existsSync(mongo) ? mongo : "mongod",
-    [
-      ...(win
-        ? [
-            "-d",
-            "Ubuntu",
-            "--exec",
-            "bash",
-            "-c",
-            'set -eu; cd ~/.local/share/marketbridge; mkdir -p "$1"; cd "$1"; shift; exec ../mongo-8.0.40/bin/mongod "$@"',
-            "mongod",
-            storage,
-          ]
-        : []),
-      "--bind_ip",
-      host,
-      "--port",
-      "27017",
-      "--dbpath",
-      ".",
-      "--replSet",
-      "rs0",
-      "--wiredTigerCacheSizeGB",
-      "0.25",
-      "--logpath",
-      "mongod.log",
-      "--logappend",
-    ],
-    resolve(root, "mongo"),
-  );
+  if (localMongo) {
+    await mkdir(resolve(root, "mongo"), { recursive: true });
+    start(
+      win ? "wsl.exe" : existsSync(mongo) ? mongo : "mongod",
+      [
+        ...(win
+          ? [
+              "-d",
+              "Ubuntu",
+              "--exec",
+              "bash",
+              "-c",
+              'set -eu; cd ~/.local/share/marketbridge; mkdir -p "$1"; cd "$1"; shift; exec ../mongo-8.0.40/bin/mongod "$@"',
+              "mongod",
+              storage,
+            ]
+          : []),
+        "--bind_ip",
+        host,
+        "--port",
+        "27017",
+        "--dbpath",
+        ".",
+        "--replSet",
+        "rs0",
+        "--wiredTigerCacheSizeGB",
+        "0.25",
+        "--logpath",
+        "mongod.log",
+        "--logappend",
+      ],
+      resolve(root, "mongo"),
+    );
+  }
   start(
     win && existsSync(redis) ? redis : "redis-server",
     [
@@ -155,34 +175,40 @@ async function main() {
     ],
     resolve(root, "redis"),
   );
-  await waitFor(async () => {
-    const client = new MongoClient(
-      "mongodb://127.0.0.1:27017/?directConnection=true",
-      { serverSelectionTimeoutMS: 1000 },
-    );
-    try {
-      const admin = client.db("admin");
-      const hello = await admin.command({ hello: 1 });
-      if (hello.isreplicaset && !hello.setName) {
-        await admin.command({
-          replSetInitiate: {
-            _id: "rs0",
-            members: [{ _id: 0, host: "127.0.0.1:27017" }],
-          },
-        });
+  if (localMongo) {
+    await waitFor(async () => {
+      const client = new MongoClient(
+        "mongodb://127.0.0.1:27017/?directConnection=true",
+        { serverSelectionTimeoutMS: 1000 },
+      );
+      try {
+        const admin = client.db("admin");
+        const hello = await admin.command({ hello: 1 });
+        if (hello.isreplicaset && !hello.setName) {
+          await admin.command({
+            replSetInitiate: {
+              _id: "rs0",
+              members: [{ _id: 0, host: "127.0.0.1:27017" }],
+            },
+          });
+        }
+        return hello.setName === "rs0" && hello.isWritablePrimary;
+      } finally {
+        await client.close();
       }
-      return hello.setName === "rs0" && hello.isWritablePrimary;
-    } finally {
-      await client.close();
-    }
-  }, "local MongoDB primary");
-  ownsMongo = true;
+    }, "local MongoDB primary");
+    ownsMongo = true;
+  }
   await waitFor(async () => {
     const db = await connect(env);
     await db.close();
     return true;
-  }, "Redis");
-  console.log("Native MongoDB and Redis ready");
+  }, "MongoDB replica and Redis");
+  console.log(
+    localMongo
+      ? "Native MongoDB and Redis ready"
+      : "Remote MongoDB and local Redis ready",
+  );
   for (const [app, entry] of [
     ["api", "server"],
     ["worker", "index"],
